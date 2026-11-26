@@ -177,6 +177,20 @@ socket.on('gamepad_start_down', function () {
         return;
     }
 
+    // End screen: "Hold START to play again" - go to the start screen and begin
+    // the same hold-to-start (releasing early cancels it via gamepad_start_up)
+    const endScreen = document.getElementById('quiz-end-screen');
+    const nameEntry = document.getElementById('quiz-name-entry');
+    const enteringName = nameEntry && !nameEntry.classList.contains('hidden');
+    if (endScreen && endScreen.classList.contains('active') && currentAppMode === 'quiz'
+        && !calibrationMode && !enteringName) {
+        if (Date.now() - (window.quizEndedAt || 0) < 1500) return; // ignore START mashed as the game ends
+        showQuizStartScreen();
+        if (inputMode !== 'gamepad') setInputMode('gamepad');
+        startHoldToStart();
+        return;
+    }
+
     if (currentAppMode === 'quiz') {
         if (calibrationMode) {
             // End calibration with START hold

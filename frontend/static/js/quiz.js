@@ -185,7 +185,9 @@ async function startQuiz() {
             quizQuestions = data.questions;
             quizCurrentQuestionIndex = 0;
             quizIsGameActive = true;
-            quizIsAnswerLocked = false;
+            // Locked until the first question is shown (displayQuizQuestion unlocks),
+            // so presses on the binding/countdown screens don't answer Q1 unseen
+            quizIsAnswerLocked = true;
 
             // Reset stats
             gameStats = {
@@ -238,7 +240,10 @@ async function startQuiz() {
 let quizCountdownRunning = false;
 
 function runCountdown() {
-    if (quizCountdownRunning || quizIsGameActive) {
+    // Note: quizIsGameActive is already true here (startQuiz sets it), so the
+    // guard checks the countdown flag and whether the game screen is showing.
+    const gameScreen = document.getElementById('quiz-game-screen');
+    if (quizCountdownRunning || (gameScreen && gameScreen.classList.contains('active'))) {
         console.log('[Quiz] runCountdown ignored - countdown or game already running');
         return;
     }
@@ -976,6 +981,7 @@ function pressBackspace() {
 function endQuiz() {
     quizIsGameActive = false;
     clearInterval(quizTimerInterval);
+    window.quizEndedAt = Date.now();
 
     // End gamepad session if active
     if (socket && socket.connected) {
