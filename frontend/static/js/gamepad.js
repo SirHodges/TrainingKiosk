@@ -53,13 +53,6 @@ socket.on('gamepad_button', (data) => {
         return;
     }
 
-    // DEBUG: Update onscreen counter
-    const statusText = document.getElementById('binding-status-text');
-    if (statusText && inputMode === 'gamepad') {
-        statusText.textContent = `Received Input! (Idx: ${data.button_index !== undefined ? data.button_index : data.action})`;
-        statusText.style.color = "cyan";
-    }
-
     // Only handle gamepad input when in gamepad mode and quiz mode
     if (inputMode === 'gamepad' && currentAppMode === 'quiz') {
         // Check if in calibration mode
