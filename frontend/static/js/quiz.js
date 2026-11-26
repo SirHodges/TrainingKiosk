@@ -233,7 +233,17 @@ async function startQuiz() {
     }
 }
 
+// Guard so only one countdown can run at a time (gamepad_bound and the
+// binding-screen failsafe can both try to start one)
+let quizCountdownRunning = false;
+
 function runCountdown() {
+    if (quizCountdownRunning || quizIsGameActive) {
+        console.log('[Quiz] runCountdown ignored - countdown or game already running');
+        return;
+    }
+    quizCountdownRunning = true;
+
     const countdownEl = document.getElementById('countdown-number');
     let count = 3;
     countdownEl.textContent = count;
@@ -251,8 +261,9 @@ function runCountdown() {
             countdownEl.textContent = 'GO!';
             countdownEl.className = 'countdown-number countdown-go';
             // Transition to game after 750ms
+            clearInterval(countdownInterval);
             setTimeout(() => {
-                clearInterval(countdownInterval);
+                quizCountdownRunning = false;
                 quizIsGameActive = true;
                 showQuizScreen('game');
                 displayQuizQuestion();
@@ -266,6 +277,9 @@ function startQuizTimer() {
     updateQuizTimerDisplay();
     updateScoreDisplay(); // Refresh UI state
 
+    // Never let two game timers run at once (that made the clock run 2x fast)
+    clearInterval(quizTimerInterval);
+
     quizTimerInterval = setInterval(() => {
         if (!quizIsGameActive) return;
 
@@ -274,6 +288,7 @@ function startQuizTimer() {
             quizTimeRemaining--;
             updateQuizTimerDisplay();
         } else {
+            clearInterval(quizTimerInterval);
             endQuiz();
         }
 
@@ -1015,13 +1030,19 @@ function endQuiz() {
 
     // Auto-return to start screen after 60 seconds
     let autoReturnSeconds = 60;
+    // Stop any previous auto-return timer first. Leftover copies kept
+    // forcing the start screen every second and flooding the leaderboard API.
+    if (endScreenAutoReturnTimer) {
+        clearInterval(endScreenAutoReturnTimer);
+        endScreenAutoReturnTimer = null;
+    }
     if (playAgainBtn) {
         const baseText = playAgainBtn.textContent;
-        endScreenAutoReturnTimer = setInterval(() => {
+        const thisTimer = setInterval(() => {
             autoReturnSeconds--;
             if (autoReturnSeconds <= 0) {
-                clearInterval(endScreenAutoReturnTimer);
-                endScreenAutoReturnTimer = null;
+                clearInterval(thisTimer);
+                if (endScreenAutoReturnTimer === thisTimer) endScreenAutoReturnTimer = null;
                 showQuizStartScreen();
             } else {
                 if (playAgainBtn) {
@@ -1029,5 +1050,6 @@ function endQuiz() {
                 }
             }
         }, 1000);
+        endScreenAutoReturnTimer = thisTimer;
     }
 }

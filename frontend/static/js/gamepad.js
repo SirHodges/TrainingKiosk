@@ -105,6 +105,15 @@ socket.on('gamepad_bound', (data) => {
     const statusText = document.getElementById('binding-status-text');
     const player = data.player || 1;
 
+    // Only act on a bind while the "Press any button" screen is showing.
+    // The server re-binds on any press after a game ends; without this guard
+    // a tap on the end/start screen launched a phantom game.
+    const bindingScreen = document.getElementById('quiz-binding-screen');
+    if (!bindingScreen || !bindingScreen.classList.contains('active')) {
+        console.log('[Gamepad] Bind ignored - not on binding screen');
+        return;
+    }
+
     if (quizPlayerCount > 1) {
         // 2-Player Logic
         if (player === 1) {
@@ -215,6 +224,8 @@ socket.on('gamepad_dpad', function (data) {
 // Binding Status Handler
 socket.on('binding_status', (data) => {
     console.log('[Gamepad] Binding status:', data);
+    // In 1-player mode, ignore status for Player 2 (server resets both slots)
+    if (!data.bound && data.player > (typeof quizPlayerCount !== 'undefined' ? quizPlayerCount : 2)) return;
     const statusText = document.getElementById('binding-status-text');
     if (statusText) {
         statusText.textContent = data.message;
