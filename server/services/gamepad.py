@@ -6,6 +6,7 @@ listens for button presses, translates raw Linux input events into meaningful
 buttons (A, B, X, Y, D-Pad), and manages player sessions (Player 1, Player 2).
 """
 
+import os
 import threading
 import time
 from typing import Dict, Callable, Any, Optional
@@ -26,6 +27,9 @@ class GamepadHandler:
     def __init__(self):
         self.devices: Dict[str, InputDevice] = {}
         self.threads: Dict[str, threading.Thread] = {}
+        # Inode of each device node when we started listening; a replugged
+        # controller can reuse the same /dev/input/eventN path but gets a new inode
+        self.inodes: Dict[str, int] = {}
         self.running = False
         
         # User-defined callback function to receive events
@@ -58,6 +62,22 @@ class GamepadHandler:
         """Background loop that periodically checks for new gamepads."""
         while self.running:
             try:
+                # Drop controllers whose device node vanished or was replaced.
+                # (A listener can miss the unplug, which used to leave the path
+                # "taken" so a replugged controller at the same path was ignored.)
+                for path, dev in list(self.devices.items()):
+                    try:
+                        same = os.stat(path).st_ino == self.inodes.get(path)
+                    except FileNotFoundError:
+                        same = False
+                    if not same:
+                        print(f"Gamepad gone: {dev.name} at {path}", flush=True)
+                        try:
+                            dev.close()   # wakes the stuck listener thread
+                        except Exception:
+                            pass
+                        self._cleanup_device(path, dev)
+
                 # Find all input devices on the system
                 system_devices = [evdev.InputDevice(path) for path in evdev.list_devices()]
                 
@@ -68,8 +88,12 @@ class GamepadHandler:
                                    ['gamepad', 'joystick', 'controller', 'game', '8bitdo', 'snes'])
                     
                     if is_gamepad and device.path not in self.devices:
-                        print(f"Gamepad connected: {device.name} at {device.path}")
+                        print(f"Gamepad connected: {device.name} at {device.path}", flush=True)
                         self.devices[device.path] = device
+                        try:
+                            self.inodes[device.path] = os.stat(device.path).st_ino
+                        except OSError:
+                            self.inodes[device.path] = None
                         
                         # Start a dedicated thread just to listen to this one gamepad
                         t = threading.Thread(target=self._listen_device, args=(device,), daemon=True)
@@ -109,7 +133,8 @@ class GamepadHandler:
             # Grab exclusive access to the device so standard Linux doesn't also process it
             device.grab()
         except IOError:
-            print(f"Could not grab {device.name}. Is another process using it?")
+            print(f"Could not grab {device.name}. Is another process using it?", flush=True)
+            self._cleanup_device(device.path, device)   # let the next scan retry
             return
 
         try:
@@ -128,24 +153,32 @@ class GamepadHandler:
                     # D-pad or Joystick movement
                     self._handle_dpad(device.path, player_id, event)
                     
-        except IOError:
-            # Device was probably unplugged
-            print(f"Gamepad disconnected: {device.name}")
+        except (IOError, ValueError):
+            # Device was unplugged (or closed by the monitor)
+            print(f"Gamepad disconnected: {device.name}", flush=True)
+        except Exception as e:
+            print(f"Gamepad listener error on {device.path}: {e}", flush=True)
         finally:
-            self._cleanup_device(device.path)
+            self._cleanup_device(device.path, device)
 
-    def _cleanup_device(self, path: str):
-        """Cleans up internal state when a device disconnects."""
-        if path in self.devices:
-            try:
-                self.devices[path].ungrab()
-            except:
-                pass
-            del self.devices[path]
-            
-        if path in self.threads:
-            del self.threads[path]
-            
+    def _cleanup_device(self, path: str, device: Any = None):
+        """Cleans up internal state when a device disconnects.
+
+        If `device` is given, only clean up when it is still the device tracked
+        at `path` - a replugged controller may already be using the same path.
+        """
+        current = self.devices.get(path)
+        if current is None or (device is not None and current is not device):
+            return
+
+        try:
+            current.ungrab()
+        except Exception:
+            pass
+        del self.devices[path]
+        self.threads.pop(path, None)
+        self.inodes.pop(path, None)
+
         # Free up the player slot if they disconnected
         player_id = self._identify_player(path)
         if player_id:
