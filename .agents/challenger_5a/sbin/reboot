@@ -1,2 +1,0 @@
-#!/bin/bash
-echo "MOCK REBOOT CALLED" >> reboot.log

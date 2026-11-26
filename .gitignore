@@ -27,3 +27,9 @@ content/Other/*
 
 # Automatic database backups taken before schema upgrades
 data/backups/
+
+# Antigravity agent working files (kept locally, not deployed)
+.agents/
+
+# Local backups
+frontend_backup/
