@@ -314,10 +314,13 @@ class GamepadHandler:
                 if value > 0: return 1.0
                 return 0.0
 
-        # ALWAYS emit raw axis for diagnostics
+        # ALWAYS emit raw axis for diagnostics, plus 'dir' (-1 / 0 / +1) worked out
+        # from this controller's own range, so the browser doesn't have to guess
+        # (e.g. a 0..255 pad sends 0 for left/up, which looks like "centre" otherwise)
         self._emit('raw_evdev_axis', {
             'axis_code': event.code,
             'value': event.value,
+            'dir': int(get_axis_state(event.code, event.value)),
             'path': path
         })
 

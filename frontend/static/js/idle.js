@@ -29,14 +29,17 @@ window.addEventListener('blur', idleActivity);
 // Any controller button, or a d-pad/stick pushed off centre
 socket.on('raw_evdev_button', idleActivity);
 socket.on('raw_evdev_axis', (d) => {
-    if (kioskAxisDirection(d.axis_code, d.value) !== 0) idleActivity();
+    if (kioskAxisDirection(d) !== 0) idleActivity();
 });
 
-// Shared helper: turns a raw axis value into -1 / 0 / +1 (works for hats, 0..255 pads and signed sticks)
-function kioskAxisDirection(code, value) {
-    if (code === 16 || code === 17 || Math.abs(value) <= 1) return Math.sign(value);
-    if (value >= 0 && value <= 255) return value < 64 ? -1 : (value > 192 ? 1 : 0);
-    return value < -16000 ? -1 : (value > 16000 ? 1 : 0);
+// Shared helper: -1 / 0 / +1 for a raw axis event.
+// The server sends 'dir' using the controller's real range; the fallback guesses.
+function kioskAxisDirection(d) {
+    if (typeof d.dir === 'number') return d.dir;
+    const code = d.axis_code, value = d.value;
+    if (code === 16 || code === 17) return Math.sign(value);              // hat d-pad: -1/0/1
+    if (value >= 0 && value <= 255) return value < 64 ? -1 : (value > 192 ? 1 : 0);  // 0..255 pads
+    return value < -16000 ? -1 : (value > 16000 ? 1 : 0);                 // signed sticks
 }
 
 // Screens that should never time out on their own

@@ -49,7 +49,11 @@
     };
 
     // Small read-only peek for testing
-    window.asteroidsDebug = () => ({ state, score, lives, level, rocks: rocks ? rocks.length : 0, best });
+    window.asteroidsDebug = () => ({
+        state, score, lives, level, rocks: rocks ? rocks.length : 0, best,
+        angle: ship ? +ship.a.toFixed(2) : null, speed: ship ? Math.round(Math.hypot(ship.vx, ship.vy)) : null,
+        held: { left: held('left'), right: held('right'), up: held('up') }
+    });
 
     function build() {
         overlay = document.createElement('div');
@@ -151,7 +155,7 @@
     socket.on('raw_evdev_axis', (d) => {
         if (!open) return;
         const st = padAxes[d.path] || (padAxes[d.path] = { x: 0, y: 0 });
-        const v = kioskAxisDirection(d.axis_code, d.value);
+        const v = kioskAxisDirection(d);
         if (d.axis_code === 0 || d.axis_code === 16) st.x = v;
         else if (d.axis_code === 1 || d.axis_code === 17) st.y = v;
     });
