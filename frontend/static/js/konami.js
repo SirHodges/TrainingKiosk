@@ -48,6 +48,12 @@ socket.on('raw_evdev_button', (d) => {
     }
 });
 
+// Skip the page's normal action for the button press that's arriving now
+// (used when a raw press was already handled, e.g. SELECT closing Asteroids)
+function kioskSwallowNextButton() {
+    konamiSwallowUntil = Date.now() + 400;
+}
+
 // Called first in each gamepad handler (gamepad.js). Returns true if the event is used up here.
 function kioskGamepadIntercept(type, data) {
     if (type === 'button' && konamiSwallowUntil && Date.now() < konamiSwallowUntil) {

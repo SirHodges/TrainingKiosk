@@ -3553,7 +3553,7 @@ body.at-home .app-body { display: none; }
     left: 50%;
     bottom: 40px;
     transform: translate(-50%, 30px);
-    z-index: 9000;
+    z-index: 10001;   /* above the Asteroids overlay too */
     padding: 16px 28px;
     border-radius: var(--radius-lg);
     background: var(--bg-card);

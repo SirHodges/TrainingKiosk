@@ -158,7 +158,11 @@
 
     socket.on('raw_evdev_button', (d) => {
         if (!open) return;
-        if (SELECT_CODES.includes(d.scancode)) closeAsteroids();
+        if (SELECT_CODES.includes(d.scancode)) {
+            closeAsteroids();
+            // Don't let the same SELECT press also send the page underneath back home
+            if (typeof kioskSwallowNextButton === 'function') kioskSwallowNextButton();
+        }
         else if (START_CODES.includes(d.scancode)) togglePause();
         else if (FIRE_CODES.includes(d.scancode)) primary();
     });
