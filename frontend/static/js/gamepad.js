@@ -84,7 +84,8 @@ socket.on('gamepad_button', (data) => {
 
         // FAILSAFE: If we receive a button press but are still on the binding screen,
         const bindingScreen = document.getElementById('quiz-binding-screen');
-        if (bindingScreen && bindingScreen.classList.contains('active')) {
+        // 1-player only: in 2-player mode the gamepad_bound handler waits for both players
+        if (bindingScreen && bindingScreen.classList.contains('active') && quizPlayerCount === 1) {
             console.log('[Gamepad] Button received on binding screen - forcing start');
             showQuizScreen('countdown');
             runCountdown();
@@ -255,8 +256,9 @@ socket.on('gamepad_dpad', function (data) {
 // Binding Status Handler
 socket.on('binding_status', (data) => {
     console.log('[Gamepad] Binding status:', data);
-    // In 1-player mode, ignore status for Player 2 (server resets both slots)
-    if (!data.bound && data.player > (typeof quizPlayerCount !== 'undefined' ? quizPlayerCount : 2)) return;
+    // The server resets both slots at once; only show "Listening for Player 1"
+    // (Player 2's turn is announced by the gamepad_bound handler once Player 1 is in)
+    if (!data.bound && data.player > 1) return;
     const statusText = document.getElementById('binding-status-text');
     if (statusText) {
         statusText.textContent = data.message;

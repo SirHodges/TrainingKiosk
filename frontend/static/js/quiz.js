@@ -211,6 +211,10 @@ async function startQuiz() {
                 const statusText = document.getElementById('binding-status-text');
                 if (statusText) {
                     statusText.textContent = quizPlayerCount > 1 ? "Waiting for Player 1..." : "Press any button to start...";
+                    const subtitle = document.querySelector('#quiz-binding-screen .binding-subtitle');
+                    if (subtitle) subtitle.textContent = quizPlayerCount > 1
+                        ? 'Each player presses a button on their own controller: Player 1 first, then Player 2'
+                        : 'The first gamepad to press will control this quiz';
                     statusText.style.color = "white"; // Reset color
 
                     // Cancel button stays visible to allow going back
@@ -357,6 +361,8 @@ function updateScoreDisplay() {
 
         document.getElementById('p1-score-val').textContent = quizScores.p1;
         document.getElementById('p2-score-val').textContent = quizScores.p2;
+        updatePlayerStreakBadge('p1');
+        updatePlayerStreakBadge('p2');
     } else {
         // 1-Player UI
         document.getElementById('p1-score-container').classList.add('hidden');
@@ -561,7 +567,11 @@ async function selectQuizAnswer(answerIndex, playerIndex = 1) {
                 const pContainer = document.getElementById(pKey + '-score-container');
                 const pLockBar = document.getElementById(pKey + '-lock-bar'); // New Bar
 
-                if (pOverlay) pOverlay.classList.remove('hidden');
+                if (pOverlay) {
+                    // Fresh content every time (it may still say SKIPPED from an earlier question)
+                    pOverlay.innerHTML = '<div class="lock-msg">WRONG</div>';
+                    pOverlay.classList.remove('hidden');
+                }
                 if (pLockBar) pLockBar.classList.remove('hidden'); // Show Bar
                 if (pContainer) pContainer.classList.add('locked');
 
@@ -736,7 +746,7 @@ function updateStreak(correct, playerIndex = 1) {
         } else {
             quizStreaks[pKey] = 0;
         }
-        // Update UI handled by updateScoreDisplay() called in selectQuizAnswer
+        updatePlayerStreakBadge(pKey, correct);
     } else {
         // 1-Player Standard Logic
         if (correct) {
@@ -777,6 +787,29 @@ function updateStreak(correct, playerIndex = 1) {
             // Wrong answer or skip breaks streak
             resetStreak();
         }
+    }
+}
+
+// 2-Player streak chip under each player's score (shown from a streak of 3, like 1P)
+const PLAYER_STREAK_MIN = 3;
+const PLAYER_STREAK_LABELS = { basic: 'Streak!', fire: 'On Fire!', mega: 'Megastreak!', ultra: 'ULTRASTREAK!', paragod: 'PARAGOD!' };
+const PLAYER_STREAK_FLAME = '<svg class="ps-flame" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">' +
+    '<path d="M13.5.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67zM11.71 19c-1.78 0-3.22-1.4-3.22-3.14 0-1.62 1.05-2.76 2.81-3.12 1.77-.36 3.6-1.21 4.62-2.58.39 1.29.59 2.65.59 4.04 0 2.65-2.15 4.8-4.8 4.8z"/></svg>';
+
+function updatePlayerStreakBadge(pKey, pop = false) {
+    const el = document.getElementById(pKey + '-streak');
+    if (!el) return;
+    const n = quizStreaks[pKey] || 0;
+    if (n < PLAYER_STREAK_MIN) {
+        el.className = 'player-streak hidden';
+        return;
+    }
+    const level = getStreakLevel(n);
+    el.innerHTML = `${PLAYER_STREAK_FLAME}<span class="ps-count">${n}</span><span class="ps-label">${PLAYER_STREAK_LABELS[level]}</span>`;
+    el.className = `player-streak ps-${level}`;
+    if (pop) {
+        void el.offsetWidth;   // restart the pop animation
+        el.classList.add('ps-pop');
     }
 }
 
@@ -988,7 +1021,27 @@ function endQuiz() {
         socket.emit('end_session');
     }
 
+    // Title says why the round ended
+    const endTitle = document.querySelector('.quiz-end-title');
+    if (endTitle) {
+        endTitle.textContent = quizTimeRemaining <= 0 ? "Time's Up!"
+            : (quizCurrentQuestionIndex >= quizQuestions.length ? 'All Questions Done!' : 'Game Over');
+    }
+
+    // 2-Player final score line under the winner (created once, hidden in 1P)
+    let scoreLine = document.getElementById('quiz-2p-scoreline');
+    if (!scoreLine && quizElements.finalScore) {
+        scoreLine = document.createElement('div');
+        scoreLine.id = 'quiz-2p-scoreline';
+        quizElements.finalScore.insertAdjacentElement('afterend', scoreLine);
+    }
+
     if (quizPlayerCount > 1) {
+        if (scoreLine) {
+            scoreLine.innerHTML = `<span class="sl-p1">P1 ${quizScores.p1}</span><span class="sl-dash">&ndash;</span><span class="sl-p2">${quizScores.p2} P2</span>`;
+            scoreLine.classList.remove('hidden');
+        }
+
         // 2-Player End Screen
         let winnerText = "It's a Tie!";
         let winnerColor = "white";
@@ -1015,6 +1068,7 @@ function endQuiz() {
 
     } else {
         // 1-Player Standard Logic
+        if (scoreLine) scoreLine.classList.add('hidden');
         document.querySelector('.quiz-score-label').textContent = 'Your Score';
         document.getElementById('quiz-end-leaderboard').classList.remove('hidden');
         quizElements.finalScore.style.color = "";

@@ -430,6 +430,8 @@ async function startCalibration(level) {
             const statusText = document.getElementById('binding-status-text');
             if (statusText) {
                 statusText.textContent = "Press any button to start calibration...";
+                const subtitle = document.querySelector('#quiz-binding-screen .binding-subtitle');
+                if (subtitle) subtitle.textContent = 'The first gamepad to press will control this quiz';
                 statusText.style.color = "white";
             }
 
