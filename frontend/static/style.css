@@ -3543,3 +3543,60 @@ body.at-home .app-body { display: none; }
 
 /* Balances the Home button so the title stays centred */
 .app-mode-topbar-spacer { width: 150px; }
+
+/* ========================================
+   Idle "returning home" toast
+   ======================================== */
+
+#idle-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 40px;
+    transform: translate(-50%, 30px);
+    z-index: 9000;
+    padding: 16px 28px;
+    border-radius: var(--radius-lg);
+    background: var(--bg-card);
+    border: 2px solid var(--accent-primary);
+    box-shadow: 0 0 0 6px var(--accent-glow), var(--shadow-lg);
+    color: var(--text-primary);
+    font-family: 'Outfit', 'Segoe UI', sans-serif;
+    font-size: 1.3rem;
+    text-align: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+#idle-toast.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
+#idle-toast .idle-toast-sub {
+    display: block;
+    margin-top: 4px;
+    font-size: 0.95rem;
+    color: var(--text-secondary);
+}
+
+/* ========================================
+   Asteroids (hidden game, Konami code)
+   ======================================== */
+
+#asteroids-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    display: none;
+    background: #05050c;
+    cursor: none;
+}
+
+#asteroids-overlay.active { display: block; }
+
+#asteroids-overlay canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}

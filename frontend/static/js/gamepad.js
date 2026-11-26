@@ -36,6 +36,9 @@ socket.on('server_log', (data) => {
 socket.on('gamepad_button', (data) => {
     console.log('[Gamepad] Button received:', data);
 
+    // Konami code / Asteroids get first look (see konami.js)
+    if (typeof kioskGamepadIntercept === 'function' && kioskGamepadIntercept('button', data)) return;
+
     // Home screen picks / SELECT = go home (see home.js)
     if (typeof homeHandleButton === 'function' && homeHandleButton(data)) return;
 
@@ -170,6 +173,8 @@ socket.on('gamepad_bound', (data) => {
 socket.on('gamepad_start_down', function () {
     clientLog('[StopHold] gamepad_start_down received! appMode:' + currentAppMode + ' gameActive:' + quizIsGameActive + ' calibration:' + calibrationMode);
 
+    if (typeof kioskGamepadIntercept === 'function' && kioskGamepadIntercept('start_down')) return;
+
     // START on the home screen opens the highlighted card
     if (typeof homeHandleStart === 'function' && homeHandleStart()) return;
 
@@ -209,6 +214,7 @@ socket.on('gamepad_start_down', function () {
 
 socket.on('gamepad_start_up', function () {
     clientLog('[StopHold] gamepad_start_up received!');
+    if (typeof kioskGamepadIntercept === 'function' && kioskGamepadIntercept('start_up')) return;
     // Cancel hold-to-start if on start screen
     const startScreen = document.getElementById('quiz-start-screen');
     if (startScreen && startScreen.classList.contains('active')) {
@@ -220,6 +226,8 @@ socket.on('gamepad_start_up', function () {
 
 // D-pad handler for left/right player count switching on start screen
 socket.on('gamepad_dpad', function (data) {
+    if (typeof kioskGamepadIntercept === 'function' && kioskGamepadIntercept('dpad', data)) return;
+
     // Home screen: left/right moves between the two cards
     if (typeof homeHandleDpad === 'function' && homeHandleDpad(data.direction)) return;
 

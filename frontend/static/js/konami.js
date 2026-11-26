@@ -1,0 +1,71 @@
+/* konami.js - Up Up Down Down Left Right Left Right B A opens the hidden Asteroids game.
+   Works on any gamepad (d-pad + face buttons) or the keyboard (arrows, then B, A). */
+
+const KONAMI_SEQUENCE = ['up', 'up', 'down', 'down', 'left', 'right', 'left', 'right', 'B', 'A'];
+const KONAMI_ARMED_AT = 8;            // index of 'B' - the arrows are done
+const KONAMI_A_CODES = [289, 304];    // SNES-style USB pad A, 8BitDo A
+const KONAMI_B_CODES = [290, 305];    // SNES-style USB pad B, 8BitDo B
+
+let konamiPos = 0;
+let konamiSwallowUntil = 0;   // swallow the UI action of the B/A press that belongs to the code
+
+// Not during a quiz round (B/A are answers there) or calibration, or while the game is open
+function konamiAllowed() {
+    if (typeof asteroidsIsOpen === 'function' && asteroidsIsOpen()) return false;
+    if (typeof calibrationMode !== 'undefined' && calibrationMode) return false;
+    if (currentAppMode === 'quiz' && quizIsGameActive) return false;
+    return true;
+}
+
+// Feed one input. Returns true if it was part of the code.
+function konamiFeed(token) {
+    if (!konamiAllowed()) { konamiPos = 0; return false; }
+
+    if (token === KONAMI_SEQUENCE[konamiPos]) {
+        konamiPos++;
+        if (konamiPos === KONAMI_SEQUENCE.length) {
+            konamiPos = 0;
+            console.log('[Konami] Code entered - launching Asteroids');
+            openAsteroids();
+        }
+        return true;
+    }
+    // Wrong input: start over (an extra 'up' still counts as the first two)
+    if (token === 'up') konamiPos = (konamiPos >= 1 && konamiPos <= 2) ? 2 : 1;
+    else konamiPos = 0;
+    return false;
+}
+
+// Gamepad buttons arrive raw (with the scancode) just before the mapped gamepad_button event
+socket.on('raw_evdev_button', (d) => {
+    const token = KONAMI_A_CODES.includes(d.scancode) ? 'A'
+        : KONAMI_B_CODES.includes(d.scancode) ? 'B' : 'other';
+    if (konamiPos >= KONAMI_ARMED_AT) {
+        // Arrows done: B then A finish the code, and their normal action is skipped
+        if (konamiFeed(token)) konamiSwallowUntil = Date.now() + 400;
+    } else if (konamiPos > 0) {
+        konamiPos = 0;   // any button part-way through the arrows breaks the code
+    }
+});
+
+// Called first in each gamepad handler (gamepad.js). Returns true if the event is used up here.
+function kioskGamepadIntercept(type, data) {
+    if (type === 'button' && konamiSwallowUntil && Date.now() < konamiSwallowUntil) {
+        konamiSwallowUntil = 0;
+        return true;
+    }
+    // While Asteroids is open it reads the controllers itself; nothing reaches the page underneath
+    if (typeof asteroidsIsOpen === 'function' && asteroidsIsOpen()) return true;
+
+    if (type === 'dpad' && data && data.direction) konamiFeed(data.direction);
+    return false;
+}
+
+// Keyboard version
+document.addEventListener('keydown', (e) => {
+    const map = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', b: 'B', B: 'B', a: 'A', A: 'A' };
+    const token = map[e.key];
+    if (!token) { if (konamiPos > 0) konamiPos = 0; return; }
+    if ((token === 'A' || token === 'B') && konamiPos < KONAMI_ARMED_AT) { konamiPos = 0; return; }
+    if (konamiFeed(token) && (token === 'A' || token === 'B')) e.preventDefault();
+});
