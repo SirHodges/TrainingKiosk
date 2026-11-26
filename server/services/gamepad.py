@@ -246,10 +246,13 @@ class GamepadHandler:
             })
 
     def _handle_dpad(self, path: str, player_id: Optional[int], event: Any):
-        """Translates D-Pad (HAT) or left analog stick movement."""
-        if not player_id:
-            return
-            
+        """Translates D-Pad (HAT) or left analog stick movement.
+
+        Unbound controllers still send discrete d-pad directions (player=None)
+        so menus like the home screen work before anyone has pressed a button.
+        Continuous axes (game reticle) are only sent for bound players.
+        """
+
         # We also need to store axes state for smooth reticle movement
         if not hasattr(self, 'axes_state'):
             self.axes_state = {}
@@ -311,7 +314,7 @@ class GamepadHandler:
                 'direction': direction
             })
             
-        if state_changed:
+        if state_changed and player_id:
             # Emit continuous axes for game reticle movement
             self._emit('gamepad_axes', {
                 'player': player_id,

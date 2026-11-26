@@ -159,10 +159,10 @@ async function startReviewMode() {
             // Manually switch UI to quiz mode without calling switchAppMode (which resets state)
             currentAppMode = 'quiz';
 
-            // Update tab active states
-            document.querySelectorAll('.app-mode-tab').forEach(tab => {
-                tab.classList.toggle('active', tab.dataset.mode === 'quiz');
-            });
+            // Leave the home screen
+            document.body.classList.remove('at-home');
+            const titleEl = document.getElementById('app-mode-title');
+            if (titleEl) titleEl.textContent = 'Quiz Challenge';
 
             // Switch sidebar content
             document.querySelectorAll('.sidebar-mode-content').forEach(content => {

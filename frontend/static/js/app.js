@@ -161,10 +161,10 @@ function switchAppMode(mode) {
         resetQuiz();
     }
 
-    // Update tab active states
-    document.querySelectorAll('.app-mode-tab').forEach(tab => {
-        tab.classList.toggle('active', tab.dataset.mode === mode);
-    });
+    // Leave the home screen and label the slim top bar
+    document.body.classList.remove('at-home');
+    const titleEl = document.getElementById('app-mode-title');
+    if (titleEl) titleEl.textContent = mode === 'quiz' ? 'Quiz Challenge' : 'SkillPlayer';
 
     // Switch sidebar content
     document.querySelectorAll('.sidebar-mode-content').forEach(content => {

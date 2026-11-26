@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SkillPlayer - Video Learning</title>
-    <link rel="stylesheet" href="/static/style.css">
+    <link rel="stylesheet" href="/static/style.css?v=20261126c">
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
     <script>
     // Temporary: capture all JS errors for debugging
@@ -21,34 +21,62 @@
     </script>
 </head>
 
-<body>
+<body class="at-home">
     <div class="app-container">
-        <!-- Full-Width Top Mode Bar -->
-        <div class="app-mode-topbar">
-            <button class="app-mode-tab active" data-mode="skillplayer" onclick="switchAppMode('skillplayer')">
-                <span class="mode-icon"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"
-                        viewBox="0 0 24 24" fill="currentColor">
-                        <path
-                            d="M21 5c-1.11-.35-2.33-.5-3.5-.5-1.95 0-4.05.4-5.5 1.5-1.45-1.1-3.55-1.5-5.5-1.5S2.45 4.9 1 6v14.65c0 .25.25.5.5.5.1 0 .15-.05.25-.05C3.1 20.45 5.05 20 6.5 20c1.95 0 4.05.4 5.5 1.5 1.35-.85 3.8-1.5 5.5-1.5 1.65 0 3.35.3 4.75 1.05.1.05.15.05.25.05.25 0 .5-.25.5-.5V6c-.6-.45-1.25-.75-2-1zm0 13.5c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5V8c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5v11.5z" />
-                    </svg></span> SkillPlayer
-            </button>
-            <!-- Center Hint -->
-            <div class="mode-switch-hint">
-                <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none">
-                    <path d="M15 5l-8 7 8 7" stroke="#ff4444" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-                <span>Switch between<br>SkillPlayer and Quiz</span>
-                <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none">
-                    <path d="M9 5l8 7-8 7" stroke="#ff4444" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
+        <!-- Home Screen: choose SkillPlayer or Quiz Challenge (mouse or gamepad) -->
+        <div id="home-screen" class="home-screen">
+            <div class="home-header">
+                <img src="/static/TDLogo.png" alt="Logo" class="home-logo">
+                <h1 class="home-title">Training Kiosk</h1>
+                <p class="home-subtitle">Choose an activity <span class="home-fr">/ Choisissez une activité</span></p>
             </div>
-            <button class="app-mode-tab" data-mode="quiz" onclick="switchAppMode('quiz')">
-                <span class="mode-icon"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"
-                        viewBox="0 0 24 24" fill="currentColor">
-                        <path
-                            d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H8c0-2.21 1.79-4 4-4s4 1.79 4 4c0 .88-.36 1.68-.93 2.25z" />
-                    </svg></span> Quiz Challenge
+
+            <div class="home-cards">
+                <button class="home-card" data-mode="skillplayer" data-index="0"
+                    onclick="homeActivate(0, 'mouse')" onmouseenter="homeSelect(0)">
+                    <span class="home-card-icon home-icon-skill"><svg xmlns="http://www.w3.org/2000/svg" width="72" height="72"
+                            viewBox="0 0 24 24" fill="currentColor">
+                            <path
+                                d="M21 5c-1.11-.35-2.33-.5-3.5-.5-1.95 0-4.05.4-5.5 1.5-1.45-1.1-3.55-1.5-5.5-1.5S2.45 4.9 1 6v14.65c0 .25.25.5.5.5.1 0 .15-.05.25-.05C3.1 20.45 5.05 20 6.5 20c1.95 0 4.05.4 5.5 1.5 1.35-.85 3.8-1.5 5.5-1.5 1.65 0 3.35.3 4.75 1.05.1.05.15.05.25.05.25 0 .5-.25.5-.5V6c-.6-.45-1.25-.75-2-1zm0 13.5c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5V8c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5v11.5z" />
+                        </svg></span>
+                    <span class="home-card-title">SkillPlayer</span>
+                    <span class="home-card-desc">Skill videos and training bulletins</span>
+                    <span class="home-card-desc home-fr">Vidéos de compétences et bulletins de formation</span>
+                </button>
+
+                <button class="home-card" data-mode="quiz" data-index="1"
+                    onclick="homeActivate(1, 'mouse')" onmouseenter="homeSelect(1)">
+                    <span class="home-card-icon home-icon-quiz"><svg xmlns="http://www.w3.org/2000/svg" width="72" height="72"
+                            viewBox="0 0 24 24" fill="currentColor">
+                            <path
+                                d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H8c0-2.21 1.79-4 4-4s4 1.79 4 4c0 .88-.36 1.68-.93 2.25z" />
+                        </svg></span>
+                    <span class="home-card-title">Quiz Challenge</span>
+                    <span class="home-card-desc">Test your knowledge in 1 minute</span>
+                    <span class="home-card-desc home-fr">Testez vos connaissances en 1 minute</span>
+                </button>
+            </div>
+
+            <div class="home-hint">
+                <span class="home-key">&#9664; &#9654;</span> to choose
+                <span class="home-dot">&middot;</span>
+                press <span class="home-key">A</span> or <span class="home-key">START</span>
+                <span class="home-dot">&middot;</span>
+                or click
+            </div>
+        </div>
+
+        <!-- Slim bar shown inside an activity: back to Home -->
+        <div class="app-mode-topbar">
+            <button class="home-back-btn" onclick="goHome()">
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z" />
+                </svg>
+                Home
+                <span class="home-key home-key-sm">SELECT</span>
             </button>
+            <div class="app-mode-title" id="app-mode-title">SkillPlayer</div>
+            <div class="app-mode-topbar-spacer"></div>
         </div>
 
         <!-- Sidebar + Main Content Row -->
@@ -635,9 +663,10 @@
                 <script src="/static/js/media.js"></script>
                 <script src="/static/js/quiz.js?v=20261126b"></script>
                 <script src="/static/js/leaderboard.js"></script>
-                <script src="/static/js/admin.js"></script>
-                <script src="/static/js/gamepad.js?v=20261126b"></script>
-                <script src="/static/js/app.js"></script>
+                <script src="/static/js/admin.js?v=20261126c"></script>
+                <script src="/static/js/gamepad.js?v=20261126c"></script>
+                <script src="/static/js/app.js?v=20261126c"></script>
+                <script src="/static/js/home.js?v=20261126c"></script>
         </div> <!-- end app-body -->
     </div> <!-- end app-container -->
 </body>

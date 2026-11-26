@@ -36,6 +36,9 @@ socket.on('server_log', (data) => {
 socket.on('gamepad_button', (data) => {
     console.log('[Gamepad] Button received:', data);
 
+    // Home screen picks / SELECT = go home (see home.js)
+    if (typeof homeHandleButton === 'function' && homeHandleButton(data)) return;
+
     // AUTO-SELECT: If we're on the quiz start screen, auto-switch to gamepad mode
     const startScreen = document.getElementById('quiz-start-screen');
     if (startScreen && startScreen.classList.contains('active') && currentAppMode === 'quiz') {
@@ -167,6 +170,9 @@ socket.on('gamepad_bound', (data) => {
 socket.on('gamepad_start_down', function () {
     clientLog('[StopHold] gamepad_start_down received! appMode:' + currentAppMode + ' gameActive:' + quizIsGameActive + ' calibration:' + calibrationMode);
 
+    // START on the home screen opens the highlighted card
+    if (typeof homeHandleStart === 'function' && homeHandleStart()) return;
+
     // If on the quiz start screen, auto-select gamepad and hold-to-start
     const startScreen = document.getElementById('quiz-start-screen');
     if (startScreen && startScreen.classList.contains('active') && currentAppMode === 'quiz') {
@@ -214,6 +220,9 @@ socket.on('gamepad_start_up', function () {
 
 // D-pad handler for left/right player count switching on start screen
 socket.on('gamepad_dpad', function (data) {
+    // Home screen: left/right moves between the two cards
+    if (typeof homeHandleDpad === 'function' && homeHandleDpad(data.direction)) return;
+
     // Auto-select gamepad mode if not already
     if (inputMode !== 'gamepad') {
         setInputMode('gamepad');
