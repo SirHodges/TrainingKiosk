@@ -572,6 +572,7 @@ async function selectQuizAnswer(answerIndex, playerIndex = 1) {
                     pOverlay.innerHTML = '<div class="lock-msg">WRONG</div>';
                     pOverlay.classList.remove('hidden');
                 }
+                clearPlayerFeedback(pKey);   // nothing faint showing behind the overlay
                 if (pLockBar) pLockBar.classList.remove('hidden'); // Show Bar
                 if (pContainer) pContainer.classList.add('locked');
 
@@ -594,9 +595,7 @@ async function selectQuizAnswer(answerIndex, playerIndex = 1) {
                         }
                     }, 1500);
                 } else {
-                    // Just this player locked
-                    // Just this player locked
-                    showQuizFeedback(`LOCKED (3s)!`, 'penalty', playerIndex);
+                    // Just this player locked (the overlay countdown says it, no extra text)
 
                     const currentQIndex = quizCurrentQuestionIndex;
 
@@ -688,6 +687,15 @@ function showQuizFeedback(message, type, playerIndex = null) {
         // Global feedback (1P or fallback)
         quizElements.feedback.textContent = message;
         quizElements.feedback.className = `quiz-feedback ${type}`;
+    }
+}
+
+// 2-Player: blank a player's small feedback line (e.g. when their lock overlay covers the panel)
+function clearPlayerFeedback(pKey) {
+    const el = document.getElementById(pKey + '-feedback');
+    if (el) {
+        el.textContent = '';
+        el.className = 'player-feedback';
     }
 }
 
@@ -886,6 +894,7 @@ async function skipQuestion(playerIndex = 1) {
         pOverlay.innerHTML = '<div class="lock-msg">SKIPPED</div>';
         pOverlay.classList.remove('hidden');
     }
+    clearPlayerFeedback(pKey);
     if (pLockBar) pLockBar.classList.remove('hidden');
     if (pContainer) pContainer.classList.add('locked');
 
