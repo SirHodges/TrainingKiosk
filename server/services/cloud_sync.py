@@ -284,11 +284,11 @@ def upload_results(db, kiosk):
 # Sync now
 # ---------------------------------------------------------------------------
 
-def sync_now(db_path, confirm_big_change=False):
+def sync_now(db_path, confirm_big_change=False, auto=False):
     """Runs a sync. Returns a result dict; raises nothing (errors are in the result)."""
     if not _lock.acquire(blocking=False):
         return {'ok': False, 'error': 'A sync is already running.'}
-    result = {'ok': False, 'at': _now_iso(), 'questions': None, 'results': None}
+    result = {'ok': False, 'at': _now_iso(), 'questions': None, 'results': None, 'auto': auto}
     try:
         db = sqlite3.connect(db_path)
         db.row_factory = sqlite3.Row
@@ -327,9 +327,56 @@ def sync_now(db_path, confirm_big_change=False):
         result['error'] = f'Sync failed: {e}'
     finally:
         _lock.release()
-        if not result.get('needs_confirm'):
+        if not result.get('needs_confirm') or auto:
+            # (an automatic sync that needs a decision is shown on the settings page until someone presses Sync now)
             _save_state({'last': result, **({'last_ok': result} if result['ok'] else {})})
     return result
+
+
+# ---------------------------------------------------------------------------
+# Automatic sync: whenever the kiosk finds the internet, at most once an hour
+# ---------------------------------------------------------------------------
+
+AUTO_CHECK_SECONDS = 300
+AUTO_MIN_GAP_SECONDS = 3600
+
+
+def _site_reachable():
+    import socket
+    from urllib.parse import urlparse
+    u = urlparse(settings_store.get('sync.site_url'))
+    port = u.port or (443 if u.scheme == 'https' else 80)
+    try:
+        with socket.create_connection((u.hostname, port), timeout=4):
+            return True
+    except OSError:
+        return False
+
+
+def _seconds_since(iso):
+    try:
+        return (datetime.now(timezone.utc) - datetime.fromisoformat(iso)).total_seconds()
+    except (TypeError, ValueError):
+        return float('inf')
+
+
+def _auto_loop(db_path):
+    import time
+    time.sleep(60)
+    while True:
+        try:
+            if settings_store.get('sync.auto') and get_key():
+                last = get_state().get('last') or {}
+                if _seconds_since(last.get('at')) > AUTO_MIN_GAP_SECONDS and _site_reachable():
+                    res = sync_now(db_path, auto=True)
+                    print(f"Automatic sync: {'ok' if res.get('ok') else res.get('error')}", flush=True)
+        except Exception as e:      # never let this thread die
+            print(f'Automatic sync error: {e}', flush=True)
+        time.sleep(AUTO_CHECK_SECONDS)
+
+
+def start_auto_sync(db_path):
+    threading.Thread(target=_auto_loop, args=(db_path,), daemon=True, name='auto-sync').start()
 
 
 # ---------------------------------------------------------------------------
@@ -360,14 +407,14 @@ def load_from_stick(db_path, confirm_big_change=False):
         db = sqlite3.connect(db_path)
         db.row_factory = sqlite3.Row
         try:
-            preview = preview_download(data, db, 'stick')
+            preview = preview_download(data, db, question_sets.UPLOAD_SET)
         finally:
             db.close()
         if preview['big_change'] and not confirm_big_change:
             return {'ok': False, 'needs_confirm': True, 'preview': preview, 'file': str(path),
                     'error': f"This file would retire {preview['would_retire']} of the {preview['active_now']} "
                              f"questions on the kiosk. Load it anyway?"}
-        summary = _apply_questions(data, 'stick')
+        summary = _apply_questions(data, question_sets.UPLOAD_SET)
         if not summary.get('ok'):
             return {'ok': False, 'error': 'The file couldn\'t be loaded: ' + str(summary.get('error'))}
         q = {k: summary.get(k) for k in ('added', 'updated', 'unchanged', 'retired', 'reactivated', 'applied')}

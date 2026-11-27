@@ -89,12 +89,13 @@ streak, session id, timestamp.
   (`/api/kiosk-feed/results`). Totals only: no OASIS numbers leave the kiosk.
 - **Load from stick**: a `questions.json` in the top folder of a memory stick,
   or in its `content` folder.
-- Question sets (v3.2), picked in Settings > Quiz Challenge > Question set:
-  Website (`data/question_sets/website.json`, filled by Sync now), Test
-  questions (`data/questions.json`), Original bank (`data/questions_real.json`)
-  and Memory stick (`data/question_sets/stick.json`). Switching runs the
-  normal question sync on that set's file. Each answer records its set, and
-  only answers to the Website set are sent to the website.
+- Question sets (v3.3), picked in Settings > Quiz Challenge > Question set:
+  **Main** (`data/question_sets/main.json`, filled by Sync now or a memory
+  stick) and **Test questions** (`data/questions.json`). Every time Main is
+  replaced the old file is kept in `data/question_sets/archive/`. Only answers
+  to Main are sent to the website.
+- With Sync automatically on, the kiosk syncs by itself whenever it can reach
+  the website (at most hourly). Big changes still wait for Sync now.
 - If a file would retire more than a quarter of the active questions, the
   kiosk asks first.
 - The website allows 2 to 4 answers per question (the kiosk has four buttons).

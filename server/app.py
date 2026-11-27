@@ -74,6 +74,10 @@ def create_app():
         # Bring questions in line with data/questions.json on every start:
         # adds new ones, versions edited ones, retires removed ones.
         sync_questions()
+        # Sync with the question bank website on its own whenever it's reachable (Settings > Question Bank)
+        from server.config import DATABASE_PATH
+        from server.services import cloud_sync
+        cloud_sync.start_auto_sync(DATABASE_PATH)
         with get_db() as db:
             # Seed the geogame_locations table
             geogame_count = db.execute("SELECT COUNT(*) FROM geogame_locations").fetchone()[0]

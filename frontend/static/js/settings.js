@@ -31,10 +31,11 @@ const SETTINGS_DEFAULTS = {
     'leaderboard.expiry_days': 14,
     'skillplayer.new_badge_days': 14,
     'skillplayer.default_category': 'Skills',
-    'quiz.question_set': 'test',
+    'quiz.question_set': 'main',
     'quiz.tag_filter': {},
     'sync.site_url': 'https://opstraining.ca',
     'sync.kiosk_name': 'HQ Kiosk',
+    'sync.auto': true,
     'sync.upload_results': true,
     'system.update_branch': 'main',
 };
@@ -917,7 +918,9 @@ function refreshTagCard() {
 // ===========================================
 function syncResultHtml(res) {
     if (!res) return '<span class="sp-help">Not synced yet.</span>';
-    const when = res.at ? formatSigninTime(res.at) : '';
+    const age = res.at ? (Date.now() - new Date(res.at)) / 86400000 : 0;
+    const when = res.at ? `${formatSigninTime(res.at)}${age >= 1 ? ` (${Math.floor(age)} day${age >= 2 ? 's' : ''} ago)` : ''}${res.auto ? ', automatic' : ''}` : '';
+    if (res.needs_confirm) return `<span class="sp-warn">⚠ ${escapeHtml(res.error)} Press Sync now to decide.</span> <span class="sp-help">${escapeHtml(when)}</span>`;
     if (!res.ok) return `<span class="sp-bad">✗ ${escapeHtml(res.error || 'Failed')}</span> <span class="sp-help">${escapeHtml(when)}</span>`;
     const q = res.questions || {};
     const parts = [`${q.active} questions on the website`];
@@ -926,9 +929,9 @@ function syncResultHtml(res) {
     const r = res.results || {};
     const sent = r.skipped ? 'answer totals not sent (turned off)'
         : `${r.answers_sent || 0} new answer${r.answers_sent === 1 ? '' : 's'} sent`;
-    const notInUse = settingValue('quiz.question_set') !== 'website'
-        ? `<div class="sp-default">Saved in the Website set. The quiz is using ${escapeHtml(setName(settingValue('quiz.question_set')))}.
-            <button class="sp-link" data-act="use-set" data-set="website">Use the Website set</button></div>` : '';
+    const notInUse = settingValue('quiz.question_set') !== 'main'
+        ? `<div class="sp-default">Saved in Main. The quiz is using ${escapeHtml(setName(settingValue('quiz.question_set')))}.
+            <button class="sp-link" data-act="use-set" data-set="main">Use Main</button></div>` : '';
     return `<span class="sp-good">✓ ${escapeHtml(parts.join(', '))}; ${escapeHtml(sent)}.</span> <span class="sp-help">${escapeHtml(when)}</span>${notInUse}`;
 }
 
@@ -960,7 +963,7 @@ function syncSectionHtml() {
         <div class="sp-card">
             <div class="sp-field"><div class="sp-field-info">
                 <div class="sp-label">Load questions from a memory stick</div>
-                <div class="sp-help">For when there's no internet: export questions.json from the website and put it on the stick (top folder or the content folder).</div>
+                <div class="sp-help">For when there's no internet: export questions.json from the website and put it on the stick (top folder or the content folder). It replaces Main (the old Main is kept in the archive).</div>
                 <div class="sp-default" id="sp-stickinfo">${s.stick_file ? `Found: ${escapeHtml(s.stick_file)}` : 'No questions.json on a memory stick right now'}</div>
             </div><div class="sp-field-control">
                 <button class="sp-btn" data-act="stick">Load from stick</button>
@@ -1017,8 +1020,8 @@ async function runStickLoad(confirmed) {
         const q = r.data.questions || {};
         const parts = [`${q.active} questions`];
         ['added', 'updated', 'retired', 'reactivated'].forEach(k => { if (q[k]) parts.push(`${q[k]} ${k}`); });
-        if (info) info.innerHTML = `<span class="sp-good">✓ Loaded ${escapeHtml(r.data.file)} into the Memory stick set: ${escapeHtml(parts.join(', '))}</span>`
-            + (settingValue('quiz.question_set') !== 'stick' ? ` <button class="sp-link" data-act="use-set" data-set="stick">Use the Memory stick set</button>` : '');
+        if (info) info.innerHTML = `<span class="sp-good">✓ Loaded ${escapeHtml(r.data.file)} into Main: ${escapeHtml(parts.join(', '))}</span>`
+            + (settingValue('quiz.question_set') !== 'main' ? ` <button class="sp-link" data-act="use-set" data-set="main">Use Main</button>` : '');
         settingsQuestionTags = {};
         if (r.data.question_sets) settingsAdmin.question_sets = r.data.question_sets;
         settingsToast('Questions loaded');

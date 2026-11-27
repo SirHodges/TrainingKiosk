@@ -128,7 +128,7 @@ def put_settings():
     switching = new_set is not None and new_set != question_sets.active_set_id()
     if switching and new_set in question_sets.SETS_BY_ID and not question_sets.load_set(new_set):
         return jsonify({'success': False, 'errors': {
-            'quiz.question_set': 'That set has no questions yet' + (' (press Sync now first)' if new_set == 'website' else '')}}), 400
+            'quiz.question_set': 'That set has no questions yet' + (' (press Sync now first)' if new_set == 'main' else '')}}), 400
     doc, errors = store.save(changes, updated_by='kiosk')
     if errors:
         return jsonify({'success': False, 'errors': errors}), 400

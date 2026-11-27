@@ -101,9 +101,9 @@ SCHEMA = [
              'Folder name on the content stick to show first.', max_length=60),
 
     # Which questions the quiz uses (shown in the Quiz Challenge section)
-    _setting('quiz.question_set', 'set', 'test', 'Question set',
-             'Which set of questions the quiz uses. Website is the live set (filled by Sync now, and the only '
-             'one whose answers are sent to the website); the others are for testing.'),
+    _setting('quiz.question_set', 'set', 'main', 'Question set',
+             'Which questions the quiz uses. Main is the real set (filled by Sync now, and the only one whose '
+             'answers are sent to the website); Test questions are for trying things out.'),
     _setting('quiz.tag_filter', 'tagmap', {}, 'Questions to use',
              'Leave everything unticked to use every question in the set. Ticked tags of the same kind are '
              'either/or (cardiac OR trauma); different kinds must all match (scope pcp AND topic cardiac). '
@@ -114,6 +114,9 @@ SCHEMA = [
              'Where Sync now downloads questions from and sends answer totals to.', max_length=200),
     _setting('sync.kiosk_name', 'text', 'HQ Kiosk', 'This kiosk\'s name',
              'How this kiosk is listed on the website\'s Kiosk results page.', max_length=40),
+    _setting('sync.auto', 'bool', True, 'Sync automatically',
+             'When the kiosk finds the internet (e.g. the hotspot is on), it syncs on its own, at most once an hour. '
+             'It never makes a big change without asking: those wait for Sync now.'),
     _setting('sync.upload_results', 'bool', True, 'Send answer totals',
              'Per-question totals only (right, wrong, skipped, time). Turn off on a test or prototype kiosk '
              'so practice answers don\'t count.'),
@@ -188,7 +191,7 @@ def public_doc():
 
 
 # Kept in step with server/services/question_sets.py (not imported here to avoid an import loop)
-QUESTION_SET_IDS = ('website', 'test', 'original', 'backup', 'stick')
+QUESTION_SET_IDS = ('main', 'test')
 
 
 def _clean_tag_filter(value):

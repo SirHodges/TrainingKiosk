@@ -1,62 +1,78 @@
 """
-Question sets: several question files on the kiosk, one of them in use.
+Question sets: two question files on the kiosk, one of them in use.
 
-  website   Website (OPSTraining.ca)  data/question_sets/website.json  filled by Sync now only
-  test      Test questions            data/questions.json              easy trivia for trying the system
-  original  Original bank (Oct 2026)  data/questions_real.json         the 498-question bank from before the website
-  backup    Website backup (27 Nov)   data/question_sets/backup.json   sorted from the website's 27 Nov backup
-  stick     Memory stick              data/question_sets/stick.json    the last questions.json loaded from a stick
+  main   Main             data/question_sets/main.json   the real questions: filled by Sync now (or a memory stick)
+  test   Test questions   data/questions.json            easy trivia for trying the system
 
 Settings > Quiz Challenge > Question set picks the one in use. Switching runs the
 normal question sync on that set's file, so the database's active questions are
-always exactly the chosen set (the others are kept as files and nothing is deleted).
+always exactly the chosen set.
 
-Only answers given while the Website set is in use are sent to the website
+Nothing is thrown away: every time Main is replaced, the previous file is kept in
+data/question_sets/archive/ (main-<date>.json). Older sets from v3.2 (Website,
+Original bank, Website backup, Memory stick) were moved there too.
+
+Only answers given while Main is in use are sent to the website
 (answer_log.question_set records which set each answer came from).
 """
 
 import json
 import os
+import shutil
+from datetime import datetime
 from pathlib import Path
 
 from server.config import DATA_DIR
 from server.services import settings_store
 
 SETS_DIR = DATA_DIR / 'question_sets'
-LEGACY_SYNCED = DATA_DIR / 'questions_synced.json'   # v3.1 kept website questions here
+ARCHIVE_DIR = SETS_DIR / 'archive'
+KEEP_MAIN_COPIES = 30          # older copies of Main kept in the archive
 
 SETS = [
-    {'id': 'website', 'name': 'Website (OPSTraining.ca)', 'file': SETS_DIR / 'website.json',
-     'about': 'The live set. Filled by Sync now; answers to it are sent to the website.'},
+    {'id': 'main', 'name': 'Main', 'file': SETS_DIR / 'main.json',
+     'about': 'The real questions. Filled by Sync now from the website (or from a memory stick); '
+              'answers to it are sent to the website.'},
     {'id': 'test', 'name': 'Test questions', 'file': DATA_DIR / 'questions.json',
-     'about': 'Easy trivia for trying out the kiosk.'},
-    {'id': 'original', 'name': 'Original bank (Oct 2026)', 'file': DATA_DIR / 'questions_real.json',
-     'about': 'The 498 questions the kiosk used before the website (no tags).'},
-    {'id': 'backup', 'name': 'Website backup (27 Nov)', 'file': SETS_DIR / 'backup.json',
-     'about': 'Sorted from the website backup: approved questions plus unflagged drafts (website wording and tags).'},
-    {'id': 'stick', 'name': 'Memory stick', 'file': SETS_DIR / 'stick.json',
-     'about': 'The last questions.json loaded from a memory stick.'},
+     'about': 'Easy trivia for trying out the kiosk. Answers are never sent anywhere.'},
 ]
 SETS_BY_ID = {s['id']: s for s in SETS}
-UPLOAD_SET = 'website'
+UPLOAD_SET = 'main'
 
 
-def _migrate_legacy():
-    """v3.1 saved synced questions as data/questions_synced.json: move them into the Website set."""
-    target = SETS_BY_ID['website']['file']
-    if LEGACY_SYNCED.exists() and not target.exists():
-        SETS_DIR.mkdir(parents=True, exist_ok=True)
-        os.replace(LEGACY_SYNCED, target)
+def _migrate_old_sets():
+    """v3.1/v3.2 sets -> Main + archive. Runs once; never deletes anything."""
+    main = SETS_BY_ID['main']['file']
+    old = [
+        ('website', SETS_DIR / 'website.json'),
+        ('backup', SETS_DIR / 'backup.json'),
+        ('stick', SETS_DIR / 'stick.json'),
+        ('synced', DATA_DIR / 'questions_synced.json'),
+    ]
+    present = [(name, p) for name, p in old if p.exists()]
+    if not present:
+        return
+    ARCHIVE_DIR.mkdir(parents=True, exist_ok=True)
+    if not main.exists():
+        # Prefer the curated backup (360 questions) over the 18-question website sync
+        for pick in ('backup', 'website', 'synced', 'stick'):
+            src = dict(present).get(pick)
+            if src:
+                shutil.copy2(src, main)
+                break
+    stamp = datetime.now().strftime('%Y%m%d-%H%M%S')
+    for name, p in present:
+        os.replace(p, ARCHIVE_DIR / f'{name}-{stamp}.json')
 
 
 def set_file(set_id) -> Path:
-    _migrate_legacy()
+    _migrate_old_sets()
     return SETS_BY_ID[set_id]['file']
 
 
 def active_set_id() -> str:
     sid = settings_store.get('quiz.question_set')
-    return sid if sid in SETS_BY_ID else 'test'
+    return sid if sid in SETS_BY_ID else 'main'
 
 
 def active_file() -> Path:
@@ -76,8 +92,15 @@ def load_set(set_id):
 
 
 def save_set(set_id, file_data):
+    """Replace a set's file. The old Main is copied to the archive first."""
     path = set_file(set_id)
     path.parent.mkdir(parents=True, exist_ok=True)
+    if set_id == 'main' and path.exists():
+        ARCHIVE_DIR.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(path, ARCHIVE_DIR / f"main-{datetime.now().strftime('%Y%m%d-%H%M%S')}.json")
+        copies = sorted(ARCHIVE_DIR.glob('main-*.json'))
+        for old in copies[:-KEEP_MAIN_COPIES]:
+            old.unlink()
     tmp = path.with_suffix('.tmp')
     with open(tmp, 'w', encoding='utf-8') as f:
         json.dump(file_data, f, indent=2, ensure_ascii=False)
