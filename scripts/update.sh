@@ -20,9 +20,19 @@ APP_USER=$(stat -c '%U' "$PROJECT_DIR")
 
 echo "Updating TrainingKiosk from repository..."
 
+# Which branch to install: Settings > System > Update from branch (default main).
+# A prototype kiosk can follow a test branch; the kiosk in use stays on main.
+BRANCH=$(python3 -c 'import json,re,sys; v=json.load(open(sys.argv[1])).get("values",{}).get("system.update_branch","main"); print(v if re.match(r"^[A-Za-z0-9][A-Za-z0-9._/-]*$", v) else "main")' "$PROJECT_DIR/data/settings.json" 2>/dev/null || echo main)
+echo "Branch: $BRANCH"
+
 # Force discard any local changes and pull latest
 sudo -u "$APP_USER" git fetch origin
-sudo -u "$APP_USER" git reset --hard origin/main
+if ! sudo -u "$APP_USER" git rev-parse --verify --quiet "origin/$BRANCH" >/dev/null; then
+    echo "Branch $BRANCH not found on GitHub, using main"
+    BRANCH=main
+fi
+sudo -u "$APP_USER" git checkout -q -B "$BRANCH" "origin/$BRANCH"
+sudo -u "$APP_USER" git reset --hard "origin/$BRANCH"
 
 # Install any new dependencies using venv pip directly (no activate needed)
 sudo -H -u "$APP_USER" "$PROJECT_DIR/venv/bin/pip" install -r requirements.txt

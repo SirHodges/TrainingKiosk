@@ -31,6 +31,11 @@ const SETTINGS_DEFAULTS = {
     'leaderboard.expiry_days': 14,
     'skillplayer.new_badge_days': 14,
     'skillplayer.default_category': 'Skills',
+    'quiz.tag_filter': [],
+    'sync.site_url': 'https://opstraining.ca',
+    'sync.kiosk_name': 'HQ Kiosk',
+    'sync.upload_results': true,
+    'system.update_branch': 'main',
 };
 
 let kioskSettings = {};          // values from the Pi
@@ -393,15 +398,19 @@ function settingValue(key) {
     return (key in settingsPending) ? settingsPending[key] : settingsAdmin.values[key];
 }
 
+const sameValue = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
 function formatSettingValue(spec, v) {
     if (spec.type === 'bool') return v ? 'On' : 'Off';
+    if (spec.type === 'tags') return v && v.length ? v.join(', ') : 'All questions';
+    if (spec.type === 'url' || spec.type === 'branch') return `${v}`;
     if (spec.type === 'text') return `"${v}"`;
     return spec.unit ? `${v} ${spec.unit}` : `${v}`;
 }
 
 function setPending(key, value) {
     const saved = settingsAdmin.values[key];
-    if (value === saved) delete settingsPending[key];
+    if (sameValue(value, saved)) delete settingsPending[key];
     else settingsPending[key] = value;
     delete settingsErrors[key];
     renderSaveBar();
@@ -436,7 +445,7 @@ function fieldHtml(spec) {
         control = `<label class="sp-toggle"><input type="checkbox" data-key="${k}" ${v ? 'checked' : ''}>
             <span class="sp-toggle-track"><span class="sp-toggle-knob"></span></span>
             <span class="sp-toggle-text">${v ? 'On' : 'Off'}</span></label>`;
-    } else if (spec.type === 'text') {
+    } else if (spec.type === 'text' || spec.type === 'url' || spec.type === 'branch') {
         control = `<input type="text" class="sp-text" data-key="${k}" value="${escapeHtml(v)}"
             ${spec.max_length ? `maxlength="${spec.max_length}"` : ''}>`;
     } else {
@@ -448,7 +457,7 @@ function fieldHtml(spec) {
         </div>`;
     }
     const range = spec.type === 'int' ? `Range ${spec.min}–${spec.max}${spec.unit ? ' ' + escapeHtml(spec.unit) : ''}` : '';
-    const isDefault = v === spec.default;
+    const isDefault = sameValue(v, spec.default);
     return `<div class="sp-field ${spec.key in settingsPending ? 'changed' : ''}" data-field="${k}">
         <div class="sp-field-info">
             <div class="sp-label">${escapeHtml(spec.label)}</div>
@@ -468,7 +477,8 @@ function fieldHtml(spec) {
 function renderSettingsSection() {
     const main = document.getElementById('sp-main');
     const section = settingsAdmin.sections.find(s => s.id === settingsSection);
-    const fields = settingsAdmin.schema.filter(s => s.section === settingsSection);
+    const fields = settingsAdmin.schema.filter(s => s.section === settingsSection && s.type !== 'tags');
+    const tagSpecs = settingsAdmin.schema.filter(s => s.section === settingsSection && s.type === 'tags');
     let html = `<h2 class="sp-section-title">${escapeHtml(section.title)}</h2>`;
     if (fields.length) html += `<div class="sp-card">${fields.map(fieldHtml).join('')}</div>`;
 
@@ -481,11 +491,14 @@ function renderSettingsSection() {
                 <button class="sp-btn sp-btn-danger" data-act="reset-scores">Reset All Scores</button>
             </div></div></div>`;
     }
+    tagSpecs.forEach(spec => { html += `<div class="sp-card" id="sp-tagcard" data-key="${escapeHtml(spec.key)}">${tagPickerHtml(spec)}</div>`; });
+    if (settingsSection === 'sync') html += syncSectionHtml();
     if (settingsSection === 'system') html += systemSectionHtml();
     parkLogConsole();
     main.innerHTML = html;
     main.scrollTop = 0;
 
+    if (tagSpecs.length && !settingsQuestionTags) loadQuestionTags();
     if (settingsSection === 'system') {
         const slot = document.getElementById('sp-log-slot');
         const log = document.getElementById('admin-log-console');
@@ -714,7 +727,21 @@ function buildSettingsPage() {
             else if (act === 'refresh-signins') loadSigninList();
             else if (act === 'update') settingsTriggerUpdate(t);
             else if (act === 'reset-scores') settingsResetScores();
+            else if (act === 'save-key') saveSyncKey();
+            else if (act === 'sync') runSync(false);
+            else if (act === 'stick') runStickLoad(false);
+            else if (act === 'tags-clear') { setPending('quiz.tag_filter', []); refreshTagCard(); }
         }
+    });
+
+    // Tag picker chips
+    el.addEventListener('change', (e) => {
+        const tag = e.target.dataset && e.target.dataset.tag;
+        if (!tag) return;
+        const cur = new Set(settingValue('quiz.tag_filter') || []);
+        if (e.target.checked) cur.add(tag); else cur.delete(tag);
+        setPending('quiz.tag_filter', [...cur].sort());
+        refreshTagCard();
     });
 
     // Typing in fields
@@ -725,7 +752,9 @@ function buildSettingsPage() {
         if (spec.type === 'bool') {
             setPending(key, e.target.checked);
             refreshField(spec);
-        } else if (spec.type === 'text') {
+        } else if (spec.type === 'tags') {
+            return;   // handled by the tag picker
+        } else if (spec.type === 'text' || spec.type === 'url' || spec.type === 'branch') {
             setPending(key, e.target.value);
             markFieldChanged(spec);
         } else {
@@ -760,6 +789,200 @@ function refreshField(spec) {
 function markFieldChanged(spec) {
     const field = document.querySelector(`#sp-main [data-field="${CSS.escape(spec.key)}"]`);
     if (field) field.classList.toggle('changed', spec.key in settingsPending);
+}
+
+// ===========================================
+// Quiz question filter (tag picker)
+// ===========================================
+let settingsQuestionTags = null;   // [{ type: [values] }] for every active question
+const TAG_TYPE_ORDER = ['scope', 'topic', 'difficulty', 'source'];
+
+async function loadQuestionTags() {
+    const r = await adminFetch('/api/settings/question-tags');
+    settingsQuestionTags = r.ok ? (r.data.questions || []) : [];
+    refreshTagCard();
+}
+
+function filterGroups(list) {
+    const g = {};
+    (list || []).forEach(item => {
+        const i = item.indexOf(':');
+        if (i > 0) (g[item.slice(0, i)] ||= new Set()).add(item.slice(i + 1));
+    });
+    return g;
+}
+
+// Same rule as the server: same kind = either/or, different kinds = all must match, "all" fits any choice
+function questionMatches(tags, groups) {
+    return Object.entries(groups).every(([t, wanted]) => {
+        const have = tags[t] || [];
+        return have.includes('all') || have.some(v => wanted.has(v));
+    });
+}
+
+function tagPickerHtml(spec) {
+    const current = settingValue(spec.key) || [];
+    const chosen = new Set(current);
+    const qs = settingsQuestionTags;
+    let body;
+    if (!qs) {
+        body = '<div class="sp-help">Loading tags…</div>';
+    } else {
+        // Count questions per tag, and add any chosen tag that no question has any more
+        const counts = {};
+        qs.forEach(q => Object.entries(q).forEach(([t, vs]) => vs.forEach(v => {
+            const k = `${t}:${v}`; counts[k] = (counts[k] || 0) + 1;
+        })));
+        current.forEach(k => { if (!(k in counts)) counts[k] = 0; });
+        const byType = {};
+        Object.keys(counts).forEach(k => { const i = k.indexOf(':'); (byType[k.slice(0, i)] ||= []).push(k.slice(i + 1)); });
+        const types = Object.keys(byType).sort((a, b) => {
+            const ia = TAG_TYPE_ORDER.indexOf(a), ib = TAG_TYPE_ORDER.indexOf(b);
+            return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b);
+        });
+        const groups = filterGroups(current);
+        const matching = qs.filter(q => questionMatches(q, groups)).length;
+        body = types.length ? types.map(t => `
+            <div class="sp-tagrow"><div class="sp-tagtype">${escapeHtml(t)}</div><div class="sp-tagchips">
+            ${byType[t].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).map(v => {
+                const k = `${t}:${v}`;
+                return `<label class="sp-chip ${chosen.has(k) ? 'on' : ''} ${counts[k] ? '' : 'empty'}">
+                    <input type="checkbox" data-tag="${escapeHtml(k)}" ${chosen.has(k) ? 'checked' : ''}>
+                    ${escapeHtml(v)} <span class="sp-chipcount">${counts[k]}</span></label>`;
+            }).join('')}</div></div>`).join('')
+            : '<div class="sp-help">The questions on the kiosk have no tags yet.</div>';
+        const warn = matching < kioskSetting('quiz.questions_per_round')
+            ? ` <span class="sp-warn">Fewer than a round's ${kioskSetting('quiz.questions_per_round')} questions: rounds will be short.</span>` : '';
+        body = `<div class="sp-tagsummary"><b>${matching}</b> of ${qs.length} questions will be used.${warn}
+            ${current.length ? '<button class="sp-link" data-act="tags-clear">Use every question</button>' : ''}</div>` + body;
+    }
+    return `<div class="sp-field sp-field-top ${spec.key in settingsPending ? 'changed' : ''}">
+        <div class="sp-field-info">
+            <div class="sp-label">${escapeHtml(spec.label)}</div>
+            <div class="sp-help">${escapeHtml(spec.help || '')}</div>
+        </div>
+        <div class="sp-default-col ${sameValue(current, spec.default) ? 'is-default' : ''}">
+            <div class="sp-default-label">Default</div>
+            <div class="sp-default-value">All questions</div>
+        </div>
+    </div>${body}`;
+}
+
+function refreshTagCard() {
+    const card = document.getElementById('sp-tagcard');
+    if (!card) return;
+    const spec = settingsAdmin.schema.find(s => s.key === card.dataset.key);
+    card.innerHTML = tagPickerHtml(spec);
+}
+
+// ===========================================
+// Question Bank: key, Sync now, memory stick
+// ===========================================
+function syncResultHtml(res) {
+    if (!res) return '<span class="sp-help">Not synced yet.</span>';
+    const when = res.at ? formatSigninTime(res.at) : '';
+    if (!res.ok) return `<span class="sp-bad">✗ ${escapeHtml(res.error || 'Failed')}</span> <span class="sp-help">${escapeHtml(when)}</span>`;
+    const q = res.questions || {};
+    const parts = [`${q.active} questions on the website`];
+    ['added', 'updated', 'retired', 'reactivated'].forEach(k => { if (q[k]) parts.push(`${q[k]} ${k}`); });
+    if (q.invalid) parts.push(`${q.invalid} skipped (not valid)`);
+    const r = res.results || {};
+    const sent = r.skipped ? 'answer totals not sent (turned off)'
+        : `${r.answers_sent || 0} new answer${r.answers_sent === 1 ? '' : 's'} sent`;
+    return `<span class="sp-good">✓ ${escapeHtml(parts.join(', '))}; ${escapeHtml(sent)}.</span> <span class="sp-help">${escapeHtml(when)}</span>`;
+}
+
+function syncSectionHtml() {
+    const s = settingsAdmin.sync || {};
+    const last = (s.state || {}).last;
+    const lastOk = (s.state || {}).last_ok;
+    return `
+        <div class="sp-card">
+            <div class="sp-field"><div class="sp-field-info">
+                <div class="sp-label">Kiosk key</div>
+                <div class="sp-help">The key from the website (the KIOSK_FEED_KEY secret on Cloudflare). Stored on the Pi only and never shown again.</div>
+                <div class="sp-default">${s.key_hint ? `Key saved (ends ${escapeHtml(s.key_hint)})` : 'No key saved yet'}</div>
+            </div><div class="sp-field-control sp-code-form">
+                <input type="password" id="sp-sync-key" class="sp-text sp-key-input" placeholder="${s.key_hint ? 'Replace key' : 'Paste key'}" autocomplete="off">
+                <button class="sp-btn" data-act="save-key">Save key</button>
+            </div></div>
+        </div>
+        <div class="sp-card">
+            <div class="sp-field"><div class="sp-field-info">
+                <div class="sp-label">Sync now</div>
+                <div class="sp-help">Turn on the hotspot first. Downloads the approved questions from the website${kioskSetting('sync.upload_results') ? ', then sends the answer totals the website hasn\'t had yet' : ''}. Takes a few seconds.</div>
+                <div class="sp-syncresult" id="sp-syncresult">${syncResultHtml(last)}</div>
+                ${last && !last.ok && lastOk ? `<div class="sp-default">Last successful sync: ${escapeHtml(formatSigninTime(lastOk.at))}</div>` : ''}
+            </div><div class="sp-field-control">
+                <button class="sp-btn sp-btn-primary" data-act="sync" id="sp-sync-btn">Sync now</button>
+            </div></div>
+        </div>
+        <div class="sp-card">
+            <div class="sp-field"><div class="sp-field-info">
+                <div class="sp-label">Load questions from a memory stick</div>
+                <div class="sp-help">For when there's no internet: export questions.json from the website and put it on the stick (top folder or the content folder).</div>
+                <div class="sp-default" id="sp-stickinfo">${s.stick_file ? `Found: ${escapeHtml(s.stick_file)}` : 'No questions.json on a memory stick right now'}</div>
+            </div><div class="sp-field-control">
+                <button class="sp-btn" data-act="stick">Load from stick</button>
+            </div></div>
+        </div>`;
+}
+
+async function saveSyncKey() {
+    const input = document.getElementById('sp-sync-key');
+    const key = input.value.trim();
+    if (!key) { settingsToast('Paste the key first', true); return; }
+    const r = await adminFetch('/api/settings/sync-key', { method: 'POST', body: JSON.stringify({ key }) });
+    if (r.ok) {
+        settingsAdmin.sync = Object.assign({}, settingsAdmin.sync, { key_hint: r.data.key_hint });
+        renderSettingsSection();
+        settingsToast('Key saved');
+    } else if (r.status !== 401) {
+        settingsToast((r.data && r.data.error) || 'Could not save the key', true);
+    }
+}
+
+function pendingSyncChanges() {
+    return Object.keys(settingsPending).some(k => k.startsWith('sync.'));
+}
+
+async function runSync(confirmed) {
+    if (pendingSyncChanges()) { settingsToast('Save your Question Bank changes first', true); return; }
+    const btn = document.getElementById('sp-sync-btn');
+    if (btn) { btn.disabled = true; btn.textContent = 'Syncing…'; }
+    const box = document.getElementById('sp-syncresult');
+    if (box) box.innerHTML = '<span class="sp-help">Talking to the website…</span>';
+    const r = await adminFetch('/api/settings/sync', { method: 'POST', body: JSON.stringify({ confirm: !!confirmed }) });
+    if (r.status === 401) return;
+    if (r.data && r.data.needs_confirm) {
+        if (confirm(r.data.error)) return runSync(true);
+    }
+    if (r.data && r.data.sync) settingsAdmin.sync = r.data.sync;
+    if (settingsSection === 'sync') renderSettingsSection();
+    settingsQuestionTags = null;   // questions may have changed
+    if (r.data && r.data.success) settingsToast('Sync done');
+    else if (!(r.data && r.data.needs_confirm)) settingsToast('Sync failed', true);
+}
+
+async function runStickLoad(confirmed) {
+    const r = await adminFetch('/api/settings/stick', { method: 'POST', body: JSON.stringify({ confirm: !!confirmed }) });
+    if (r.status === 401) return;
+    if (r.data && r.data.needs_confirm) {
+        if (confirm(r.data.error)) return runStickLoad(true);
+        return;
+    }
+    const info = document.getElementById('sp-stickinfo');
+    if (r.data && r.data.success) {
+        const q = r.data.questions || {};
+        const parts = [`${q.active} questions`];
+        ['added', 'updated', 'retired', 'reactivated'].forEach(k => { if (q[k]) parts.push(`${q[k]} ${k}`); });
+        if (info) info.innerHTML = `<span class="sp-good">✓ Loaded ${escapeHtml(r.data.file)}: ${escapeHtml(parts.join(', '))}</span>`;
+        settingsQuestionTags = null;
+        settingsToast('Questions loaded');
+    } else {
+        if (info) info.innerHTML = `<span class="sp-bad">✗ ${escapeHtml((r.data && r.data.error) || 'Could not load')}</span>`;
+        settingsToast('Not loaded', true);
+    }
 }
 
 // ===========================================

@@ -17,7 +17,7 @@ import hashlib
 import json
 import re
 
-from server.config import QUESTIONS_FILE
+from server.config import current_questions_file
 
 # Fields we understand. Anything else in a question is kept in 'extra'.
 KNOWN_FIELDS = {
@@ -97,11 +97,12 @@ def content_hash(q):
 # Reading and checking the file
 # ---------------------------------------------------------------------------
 
-def load_question_file(path=QUESTIONS_FILE):
+def load_question_file(path=None):
     """
     Reads the questions file. Returns (format_version, list_of_raw_questions).
     Raises ValueError if the file isn't a usable questions file.
     """
+    path = path or current_questions_file()
     with open(path, 'r', encoding='utf-8') as f:
         data = json.load(f)
 
@@ -185,7 +186,7 @@ def _write_tags(db, qid, tags):
             db.execute("INSERT OR IGNORE INTO question_tags VALUES (?, ?, ?)", (qid, tag_type, v))
 
 
-def sync_questions(path=QUESTIONS_FILE):
+def sync_questions(path=None):
     """
     Brings the database in line with the questions file.
     Returns a summary dict. Never deletes anything.
@@ -193,6 +194,7 @@ def sync_questions(path=QUESTIONS_FILE):
     global last_sync_summary
     from server.database import get_db
 
+    path = path or current_questions_file()
     summary = {
         'file': str(path), 'format_version': None,
         'added': 0, 'updated': 0, 'unchanged': 0,

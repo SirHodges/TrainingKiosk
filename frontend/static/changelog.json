@@ -1,5 +1,10 @@
 [
     {
+        "version": "3.1",
+        "date": "2026-11-27",
+        "desc": "Question Bank sync with OPSTraining.ca: Sync now downloads the approved questions and sends per-question answer totals. Load questions from a memory stick. Quiz question filter by tags. Update branch setting for a prototype kiosk."
+    },
+    {
         "version": "3.0",
         "date": "2026-11-27",
         "desc": "New home screen, hidden Settings page (hold SELECT + START, then the code) with Quiz, Leaderboard, SkillPlayer and Kiosk options plus a sign-in log, idle return to home, controller name entry, and a secret. Calibration and Review modes moved online."

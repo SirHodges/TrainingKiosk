@@ -80,3 +80,19 @@ question id and version, game module, player slot (1/2), OASIS number (if
 entered), answer chosen (screen position, text, and position in the file),
 the order answers were shown in, correct/skipped, time to answer (ms),
 streak, session id, timestamp.
+
+## Getting questions onto the kiosk (v3.1)
+
+- **Sync now** (Settings > Question Bank, with the hotspot on) downloads the
+  approved questions from the website (`/api/kiosk-feed/export`, authorised
+  with the kiosk key) and sends per-question answer totals back
+  (`/api/kiosk-feed/results`). Totals only: no OASIS numbers leave the kiosk.
+- **Load from stick**: a `questions.json` in the top folder of a memory stick,
+  or in its `content` folder.
+- Either way the file is saved as `data/questions_synced.json` and used from
+  then on instead of the starter `data/questions.json` (which git manages, so
+  an update can't overwrite synced questions). The previous file is kept as
+  `data/questions.backup.json`.
+- If a file would retire more than a quarter of the active questions, the
+  kiosk asks first.
+- The website allows 2 to 4 answers per question (the kiosk has four buttons).

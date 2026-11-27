@@ -15,6 +15,7 @@ in data/admin_auth.json, separate from the settings so it never gets synced.
 import hashlib
 import json
 import os
+import re
 import secrets
 import threading
 import time
@@ -36,6 +37,7 @@ SECTIONS = [
     {'id': 'quiz', 'title': 'Quiz Challenge'},
     {'id': 'leaderboard', 'title': 'Leaderboard'},
     {'id': 'skillplayer', 'title': 'SkillPlayer'},
+    {'id': 'sync', 'title': 'Question Bank'},
     {'id': 'system', 'title': 'System'},
 ]
 
@@ -97,6 +99,26 @@ SCHEMA = [
              min=0, max=90, unit='days'),
     _setting('skillplayer.default_category', 'text', 'Skills', 'Opens on category',
              'Folder name on the content stick to show first.', max_length=60),
+
+    # Quiz question filter (shown in the Quiz Challenge section)
+    _setting('quiz.tag_filter', 'tags', [], 'Questions to use',
+             'Leave everything unticked to use every question. Ticked tags of the same kind are either/or '
+             '(cardiac OR trauma); different kinds must all match (scope pcp AND topic cardiac). '
+             'A question tagged "all" counts for every choice of that kind.'),
+
+    # Question bank website (OPSTraining.ca). The kiosk key itself is kept apart, in data/sync_key.json.
+    _setting('sync.site_url', 'url', 'https://opstraining.ca', 'Question bank website',
+             'Where Sync now downloads questions from and sends answer totals to.', max_length=200),
+    _setting('sync.kiosk_name', 'text', 'HQ Kiosk', 'This kiosk\'s name',
+             'How this kiosk is listed on the website\'s Kiosk results page.', max_length=40),
+    _setting('sync.upload_results', 'bool', True, 'Send answer totals',
+             'Per-question totals only (right, wrong, skipped, time). Turn off on a test or prototype kiosk '
+             'so practice answers don\'t count.'),
+
+    # Updates
+    _setting('system.update_branch', 'branch', 'main', 'Update from branch',
+             'Update & Reboot installs this branch from GitHub. Keep "main" on the kiosk in use; '
+             'a prototype kiosk can follow a test branch.', max_length=60),
 ]
 
 SCHEMA_BY_KEY = {s['key']: s for s in SCHEMA}
@@ -162,6 +184,22 @@ def public_doc():
     return {'values': dict(doc['values']), 'version': doc['version'], 'updated_at': doc['updated_at']}
 
 
+def _clean_tag_filter(value):
+    """A list of 'type:value' tags, lower case, no repeats."""
+    if not isinstance(value, list):
+        raise ValueError('Must be a list of tags')
+    out = []
+    for item in value[:200]:
+        item = str(item).strip().lower()
+        t, sep, v = item.partition(':')
+        if not sep or not t.strip() or not v.strip():
+            raise ValueError(f'Not a tag: {item[:40]}')
+        item = f'{t.strip()}:{v.strip()}'
+        if item not in out:
+            out.append(item)
+    return sorted(out)
+
+
 def validate(changes, base=None):
     """Returns (clean_values, errors). Unknown keys are reported as errors."""
     clean, errors = {}, {}
@@ -184,12 +222,20 @@ def validate(changes, base=None):
                 if not isinstance(value, bool):
                     raise ValueError('Must be on or off')
                 v = value
-            else:  # text
+            elif t == 'tags':
+                v = _clean_tag_filter(value)
+            else:  # text, url, branch
                 v = str(value).strip()
                 if not v:
                     raise ValueError('Cannot be empty')
                 if len(v) > spec.get('max_length', 200):
                     raise ValueError(f"At most {spec.get('max_length', 200)} characters")
+                if t == 'url' and not re.match(r'^https?://[^\s/]+(/\S*)?$', v):
+                    raise ValueError('Must start with https://')
+                if t == 'url':
+                    v = v.rstrip('/')
+                if t == 'branch' and not re.match(r'^[A-Za-z0-9][A-Za-z0-9._/-]*$', v):
+                    raise ValueError('Letters, numbers and . _ / - only')
             clean[key] = v
         except (TypeError, ValueError) as e:
             errors[key] = str(e) or 'Not a valid value'

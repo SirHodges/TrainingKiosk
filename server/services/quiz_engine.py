@@ -40,6 +40,39 @@ class QuizSession:
             'start_time': time.time()
         }
 
+def tag_filter_groups(filter_list) -> Dict[str, set]:
+    """['scope:pcp', 'topic:cardiac', 'topic:trauma'] -> {'scope': {'pcp'}, 'topic': {'cardiac', 'trauma'}}"""
+    groups: Dict[str, set] = {}
+    for item in filter_list or []:
+        t, _, v = str(item).partition(':')
+        if t and v:
+            groups.setdefault(t, set()).add(v)
+    return groups
+
+
+def question_matches(tags: Dict[str, set], groups: Dict[str, set]) -> bool:
+    """Same kind = either/or, different kinds = all must match. A question tagged 'all' fits any choice."""
+    for t, wanted in groups.items():
+        have = tags.get(t, set())
+        if not (have & wanted) and 'all' not in have:
+            return False
+    return True
+
+
+def question_tags(db_conn) -> Dict[str, Dict[str, set]]:
+    """{question_id: {tag_type: {values}}} for every question."""
+    out: Dict[str, Dict[str, set]] = {}
+    for r in db_conn.execute('SELECT question_id, tag_type, tag_value FROM question_tags'):
+        out.setdefault(r[0], {}).setdefault(r[1], set()).add(r[2])
+    return out
+
+
+def reset_deck() -> None:
+    """Start a fresh deck next round (after new questions or a new question filter)."""
+    global quiz_deck
+    quiz_deck = []
+
+
 def _rebuild_deck(db_conn) -> None:
     """
     Fetches all questions from the database, shuffles them, and populates the deck.
@@ -53,8 +86,14 @@ def _rebuild_deck(db_conn) -> None:
         "WHERE COALESCE(status, 'active') = 'active'"
     ).fetchall()
     
+    # Settings > Quiz Challenge > Questions to use (nothing ticked = every question)
+    groups = tag_filter_groups(settings_store.get('quiz.tag_filter'))
+    tags = question_tags(db_conn) if groups else {}
+
     deck = []
     for row in rows:
+        if groups and not question_matches(tags.get(row['id'], {}), groups):
+            continue
         deck.append({
             'id': row['id'],
             'question': row['question'],

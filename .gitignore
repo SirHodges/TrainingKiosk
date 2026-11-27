@@ -33,3 +33,12 @@ data/backups/
 
 # Local backups
 frontend_backup/
+
+# Kiosk state written at runtime (settings, sign-in code, website key, synced questions)
+data/settings.json
+data/admin_auth.json
+data/sync_key.json
+data/sync_state.json
+data/questions_synced.json
+data/questions.backup.json
+data/*.tmp
