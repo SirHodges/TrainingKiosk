@@ -887,7 +887,7 @@ function tagPickerHtml(spec) {
                     <input type="checkbox" data-tag="${escapeHtml(k)}" ${chosen.has(k) ? 'checked' : ''}>
                     ${escapeHtml(v)} <span class="sp-chipcount">${counts[k]}</span></label>`;
             }).join('')}</div></div>`).join('')
-            : '<div class="sp-help">The questions on the kiosk have no tags yet.</div>';
+            : '<div class="sp-help">The questions in this set have no tags, so every question is used.</div>';
         const warn = matching < kioskSetting('quiz.questions_per_round')
             ? ` <span class="sp-warn">Fewer than a round's ${kioskSetting('quiz.questions_per_round')} questions: rounds will be short.</span>` : '';
         body = `<div class="sp-tagsummary"><b>${matching}</b> of ${qs.length} questions in <b>${escapeHtml(setName(setId))}</b> will be used.${warn}
