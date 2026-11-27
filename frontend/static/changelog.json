@@ -1,5 +1,10 @@
 [
     {
+        "version": "3.3",
+        "date": "2026-11-27",
+        "desc": "Two question sets: Main (the real questions, synced) and Test. Old copies of Main are always kept. Automatic sync whenever the website is reachable."
+    },
+    {
         "version": "3.2",
         "date": "2026-11-27",
         "desc": "Question sets: Website (live, synced), Test questions, Original bank and Memory stick, picked in Settings > Quiz Challenge. Each set keeps its own tag filter. Only answers to the Website set are sent to the website."
