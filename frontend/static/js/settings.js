@@ -447,17 +447,21 @@ function fieldHtml(spec) {
             ${spec.unit ? `<span class="sp-unit">${escapeHtml(spec.unit)}</span>` : ''}
         </div>`;
     }
-    const range = spec.type === 'int' ? ` · Range ${spec.min}–${spec.max}` : '';
+    const range = spec.type === 'int' ? `Range ${spec.min}–${spec.max}${spec.unit ? ' ' + escapeHtml(spec.unit) : ''}` : '';
     const isDefault = v === spec.default;
     return `<div class="sp-field ${spec.key in settingsPending ? 'changed' : ''}" data-field="${k}">
         <div class="sp-field-info">
             <div class="sp-label">${escapeHtml(spec.label)}</div>
             <div class="sp-help">${escapeHtml(spec.help || '')}</div>
-            <div class="sp-default">Default: ${escapeHtml(formatSettingValue(spec, spec.default))}${range}
-                ${isDefault ? '' : `· <button class="sp-link" data-reset="${k}">Reset</button>`}</div>
+            ${range ? `<div class="sp-default">${range}</div>` : ''}
             ${settingsErrors[spec.key] ? `<div class="sp-error">${escapeHtml(settingsErrors[spec.key])}</div>` : ''}
         </div>
         <div class="sp-field-control">${control}</div>
+        <div class="sp-default-col ${isDefault ? 'is-default' : ''}">
+            <div class="sp-default-label">Default</div>
+            <div class="sp-default-value">${escapeHtml(formatSettingValue(spec, spec.default))}</div>
+            ${isDefault ? '' : `<button class="sp-link sp-reset" data-reset="${k}">Reset</button>`}
+        </div>
     </div>`;
 }
 

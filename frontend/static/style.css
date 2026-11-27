@@ -3326,7 +3326,7 @@ body.at-home .app-body { display: none; }
 .sp-main { flex: 1; overflow-y: auto; padding: 24px 32px 100px; }
 .sp-section-title { font-size: 1.5rem; margin-bottom: 16px; }
 .sp-card {
-    max-width: 900px;
+    max-width: 1080px;
     margin-bottom: 18px;
     padding: 6px 22px;
     background: var(--bg-card);
@@ -3352,6 +3352,18 @@ body.at-home .app-body { display: none; }
 .sp-label.sp-sub { margin-top: 16px; }
 .sp-help { color: var(--text-secondary); font-size: 0.9rem; margin-top: 3px; }
 .sp-default { color: var(--text-muted); font-size: 0.8rem; margin-top: 6px; }
+/* Default value column, beside each control */
+.sp-default-col {
+    flex-shrink: 0;
+    width: 150px;
+    padding-left: 18px;
+    border-left: 1px solid var(--border-color);
+    font-size: 0.85rem;
+}
+.sp-default-label { color: var(--text-muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; }
+.sp-default-value { color: var(--text-secondary); font-weight: 600; margin-top: 2px; overflow-wrap: anywhere; }
+.sp-default-col .sp-reset { font-size: 0.8rem; margin-top: 4px; }
+.sp-default-col:not(.is-default) .sp-default-value { color: #fbbf24; }
 .sp-error { color: #f87171; font-size: 0.85rem; margin-top: 6px; }
 
 .sp-link {
