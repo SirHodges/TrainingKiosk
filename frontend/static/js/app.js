@@ -26,8 +26,7 @@ function startStopHold() {
 
     clientLog('[StopHold] startStopHold() CALLED');
 
-    // Use calibration stop bar if in calibration mode, otherwise use quiz stop bar
-    const barId = calibrationMode ? 'calibration-stop-progress' : 'stop-progress';
+    const barId = 'stop-progress';
     const bar = document.getElementById(barId);
     clientLog('[StopHold] Looking for bar: ' + barId + ' Found: ' + !!bar);
     if (!bar) return;
@@ -55,17 +54,11 @@ function cancelStopHold() {
         clearTimeout(stopHoldTimeout);
         stopHoldTimeout = null;
     }
-    // Reset both progress bars
+    // Reset the progress bar
     const quizBar = document.getElementById('stop-progress');
-    const calibrationBar = document.getElementById('calibration-stop-progress');
-
     if (quizBar) {
         quizBar.style.transition = 'width 0.2s ease-out';
         quizBar.style.width = '0%';
-    }
-    if (calibrationBar) {
-        calibrationBar.style.transition = 'width 0.2s ease-out';
-        calibrationBar.style.width = '0%';
     }
 }
 
@@ -115,19 +108,16 @@ function resetGameState() {
     clearInterval(streakExpiryInterval);
     clearTimeout(streakTimerTimeout);
     clearTimeout(stopHoldTimeout);
-    clearTimeout(calibrationPostAnswerTimer);
 
     quizTimerInterval = null;
     stealTimerInterval = null;
     streakTimerTimeout = null;
     streakExpiryInterval = null;
     stopHoldTimeout = null;
-    calibrationPostAnswerTimer = null;
 
     // 2. Reset Game Flags
     quizIsGameActive = false;
     quizIsAnswerLocked = false;
-    calibrationMode = false;
 
     // 3. Reset UI Visuals (Timers, Bars, Indicators)
     cancelStopHold(); // Resets stop bars
@@ -216,14 +206,6 @@ document.addEventListener('click', function () {
     }
 });
 
-// Close admin menu when clicking outside
-document.addEventListener('click', function (e) {
-    const container = document.querySelector('.admin-container');
-    if (container && !container.contains(e.target) && adminMenuOpen) {
-        closeAdminMenu();
-    }
-});
-
 // Force Gamepad selection when 2P is chosen
 document.querySelectorAll('input[name="player-mode"]').forEach(input => {
     input.addEventListener('change', (e) => {
@@ -249,5 +231,5 @@ document.querySelectorAll('input[name="player-mode"]').forEach(input => {
 loadCategories();
 loadSkills();
 loadTotalViews();
-loadChangelog();
 loadQuizLeaderboard();
+// (version label, changelog and settings load from settings.js)

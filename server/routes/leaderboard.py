@@ -9,8 +9,9 @@ It automatically ignores scores older than SCORE_EXPIRY_DAYS.
 import json
 from flask import Blueprint, jsonify, request
 
-from server.config import MAX_SCORES, SCORE_EXPIRY_DAYS
 from server.database import get_db, clean_oasis
+from server.routes.settings import require_admin
+from server.services import settings_store
 
 leaderboard_bp = Blueprint('leaderboard', __name__)
 
@@ -19,16 +20,17 @@ def get_top_scores(db):
     Helper function to query the top recent scores from the database.
     """
     # SQLite uses modifiers like '-14 days' with the datetime function
-    expiry_modifier = f"-{SCORE_EXPIRY_DAYS} days"
-    
-    # Fetch top MAX_SCORES that were created within the expiration window
+    expiry_modifier = f"-{int(settings_store.get('leaderboard.expiry_days'))} days"
+    max_scores = int(settings_store.get('leaderboard.size'))
+
+    # Fetch the top scores that were created within the expiration window
     rows = db.execute(f'''
         SELECT id, name, score, stats, created_at 
         FROM scores 
         WHERE created_at >= datetime('now', ?)
         ORDER BY score DESC, created_at DESC
         LIMIT ?
-    ''', (expiry_modifier, MAX_SCORES)).fetchall()
+    ''', (expiry_modifier, max_scores)).fetchall()
     
     scores = []
     for rank, row in enumerate(rows, start=1):
@@ -72,7 +74,7 @@ def check_score():
         scores = get_top_scores(db)
         
     # If the board isn't full yet, any positive score qualifies
-    if len(scores) < MAX_SCORES:
+    if len(scores) < int(settings_store.get('leaderboard.size')):
         is_top = True
     else:
         # Otherwise, the score must be strictly greater than the lowest score on the board
@@ -121,6 +123,7 @@ def add_score():
     })
 
 @leaderboard_bp.route('/nuke', methods=['POST'])
+@require_admin
 def clear_leaderboard():
     """
     Admin function to completely clear the leaderboard.

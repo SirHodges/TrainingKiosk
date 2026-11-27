@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SkillPlayer - Video Learning</title>
-    <link rel="stylesheet" href="/static/style.css?v=20261127a">
+    <link rel="stylesheet" href="/static/style.css?v=20261127c">
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
     <script>
     // Temporary: capture all JS errors for debugging
@@ -52,8 +52,8 @@
                                 d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H8c0-2.21 1.79-4 4-4s4 1.79 4 4c0 .88-.36 1.68-.93 2.25z" />
                         </svg></span>
                     <span class="home-card-title">Quiz Challenge</span>
-                    <span class="home-card-desc">Test your knowledge in 1 minute</span>
-                    <span class="home-card-desc home-fr">Testez vos connaissances en 1 minute</span>
+                    <span class="home-card-desc">Test your knowledge in <span data-rule="round-en">1 minute</span></span>
+                    <span class="home-card-desc home-fr">Testez vos connaissances en <span data-rule="round-fr">1 minute</span></span>
                 </button>
             </div>
 
@@ -182,7 +182,7 @@
                                 </svg></span>
                             <h1>Quiz Challenge</h1>
                         </div>
-                        <p class="quiz-tagline">Test your knowledge in 1 minute!</p>
+                        <p class="quiz-tagline">Test your knowledge in <span data-rule="round-en">1 minute</span>!</p>
                         <!-- Selector Moved Above Rules -->
                         <div class="player-mode-selector" style="margin-bottom: 20px;">
                             <label class="mode-option">
@@ -200,24 +200,24 @@
                                         width="20" height="20" viewBox="0 0 24 24" fill="#3b82f6">
                                         <path
                                             d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z" />
-                                    </svg></span> 1 minute time limit</div>
+                                    </svg></span> <span data-rule="round-en">1 minute</span> time limit</div>
                             <div class="quiz-rule"><span class="rule-icon"><svg xmlns="http://www.w3.org/2000/svg"
                                         width="20" height="20" viewBox="0 0 24 24" fill="#22c55e">
                                         <path
                                             d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" />
-                                    </svg></span> +2 seconds for correct answers</div>
+                                    </svg></span> <span data-rule="bonus">+2 seconds</span> for correct answers</div>
                             <div class="quiz-rule"><span class="rule-icon"><svg xmlns="http://www.w3.org/2000/svg"
                                         width="20" height="20" viewBox="0 0 24 24" fill="#ef4444">
                                         <path
                                             d="M19 6.41L17.59 5 12 10.59 6.41 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
-                                    </svg></span> -5 seconds for wrong answers</div>
+                                    </svg></span> <span data-rule="penalty">-5 seconds</span> for wrong answers</div>
                         </div>
 
                         <div id="quiz-rules-2p" class="quiz-rules hidden">
                             <div class="quiz-rule"><span class="rule-icon">🏆</span> Compete for highest score</div>
-                            <div class="quiz-rule"><span class="rule-icon">⏱️</span> +2 seconds for correct answers
+                            <div class="quiz-rule"><span class="rule-icon">⏱️</span> <span data-rule="bonus">+2 seconds</span> for correct answers
                             </div>
-                            <div class="quiz-rule"><span class="rule-icon">🔒</span> Wrong answer = 3s Lockout</div>
+                            <div class="quiz-rule"><span class="rule-icon">🔒</span> Wrong answer = <span data-rule="lockout">3s</span> Lockout</div>
                         </div>
 
                         <!-- Moved Input Mode Toggle -->
@@ -263,7 +263,7 @@
                     <!-- Countdown Screen -->
                     <div id="quiz-countdown-screen" class="quiz-screen">
                         <div class="countdown-container">
-                            <p class="countdown-message">You have one minute to answer as many questions as you can!</p>
+                            <p class="countdown-message">You have <span data-rule="round-en">1 minute</span> to answer as many questions as you can!</p>
                             <div id="countdown-number" class="countdown-number">3</div>
                         </div>
                     </div>
@@ -491,187 +491,30 @@
                         </div>
                     </div>
 
-                    <!-- Calibration Level Selector Screen -->
-                    <div id="calibration-level-screen" class="quiz-screen">
-                        <div class="calibration-header-banner">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24"
-                                fill="currentColor">
-                                <path
-                                    d="M19.14 12.94c.04-.31.06-.63.06-.94 0-.31-.02-.63-.06-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" />
-                            </svg>
-                            CALIBRATION MODE
-                        </div>
-                        <h2 style="margin-bottom: 20px;">Select Calibration Level</h2>
-                        <p style="color: var(--text-secondary); margin-bottom: 30px;">
-                            Questions with calibration level BELOW your selection will be shown.
-                        </p>
-                        <div class="calibration-level-buttons">
-                            <button class="calibration-level-btn" onclick="selectCalibrationLevel(1)">Level 1</button>
-                            <button class="calibration-level-btn" onclick="selectCalibrationLevel(2)">Level 2</button>
-                            <button class="calibration-level-btn" onclick="selectCalibrationLevel(3)">Level 3</button>
-                            <button class="calibration-level-btn" onclick="selectCalibrationLevel(4)">Level 4</button>
-                            <button class="calibration-level-btn" onclick="selectCalibrationLevel(5)">Level 5</button>
-                        </div>
-                        <!-- Input Mode Toggle for Calibration -->
-                        <div class="input-mode-toggle" style="margin-top: 30px;">
-                            <button class="input-toggle-btn active" data-mode="mouse" onclick="setInputMode('mouse')"
-                                title="Mouse Mode">
-                                <img src="/static/ui_mouse.png" alt="Mouse">
-                                Mouse
-                            </button>
-                            <button class="input-toggle-btn" data-mode="gamepad" onclick="setInputMode('gamepad')"
-                                title="Gamepad Mode">
-                                <img src="/static/ui_gamepad.png" alt="Gamepad">
-                                Gamepad
-                            </button>
-                        </div>
-                        <button id="calibration-start-btn" class="quiz-btn-primary disabled" style="margin-top: 20px;"
-                            onclick="confirmStartCalibration()" disabled>
-                            Start Calibration
-                        </button>
-                        <button class="quiz-btn-secondary" style="margin-top: 30px;"
-                            onclick="exitCalibrationLevelScreen()">Cancel</button>
-                    </div>
-
-                    <!-- Calibration Game Screen -->
-                    <div id="calibration-game-screen" class="quiz-screen">
-                        <div class="calibration-header-banner">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24"
-                                fill="currentColor">
-                                <path
-                                    d="M19.14 12.94c.04-.31.06-.63.06-.94 0-.31-.02-.63-.06-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" />
-                            </svg>
-                            CALIBRATION MODE - Level <span id="calibration-level-display">1</span>
-                        </div>
-
-                        <div class="calibration-progress">
-                            <span>Question <span id="calibration-question-num">1</span> / <span
-                                    id="calibration-total-questions">0</span></span>
-                            <span id="calibration-calibrated-count" style="color: #22c55e;">Calibrated: 0</span>
-                        </div>
-
-                        <div class="quiz-question-container">
-                            <h2 id="calibration-question-text" class="quiz-question-text"></h2>
-                        </div>
-
-                        <div class="quiz-game-area calibration-layout">
-                            <!-- Left: Prev Review -->
-                            <button id="calibration-review-prev-btn" class="calibration-side-btn left"
-                                onclick="markPreviousForReview()">
-                                <div class="rb-icon lb-icon">LB</div>
-                                <span>MARK PREVIOUS<br>QUESTION</span>
-                            </button>
-
-                            <!-- Center: Answers -->
-                            <div id="calibration-answers-container" class="quiz-answers-container">
-                                <!-- Answer buttons will be inserted here -->
-                            </div>
-
-                            <!-- Right: Review -->
-                            <button id="calibration-review-btn" class="calibration-side-btn right"
-                                onclick="markForReview()">
-                                <div class="rb-icon">RB</div>
-                                <span>MARK FOR<br>REVIEW</span>
-                            </button>
-                        </div>
-
-                        <div id="calibration-feedback" class="quiz-feedback"></div>
-
-                        <div class="calibration-end-container">
-                            <button id="calibration-end-btn" class="calibration-end-btn" onclick="endCalibration()">
-                                <div id="calibration-stop-progress" class="btn-progress-fill"></div>
-                                <span style="position: relative; z-index: 2;">Exit Calibration (Hold Start)</span>
-                            </button>
-                        </div>
-                    </div>
-
                 </div>
 
-                <!-- Admin Menu -->
-                <div class="admin-container">
-                    <div id="admin-popup" class="admin-popup hidden">
-                        <h3>⚙️ Admin Menu</h3>
-                        <div class="build-timestamp">Build: <span id="build-timestamp">—</span></div>
-
-                        <!-- Admin Actions -->
-                        <div class="admin-actions">
-                            <button class="admin-action-btn update-action" onclick="triggerUpdate()">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
-                                    fill="currentColor">
-                                    <path
-                                        d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 11h-4v4h-2v-4H7v-2h4V7h2v4h4v2z" />
-                                </svg>
-                                <span>Update & Reboot</span>
-                            </button>
-                            <button class="admin-action-btn reset-action" onclick="promptResetScores()">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
-                                    fill="currentColor">
-                                    <path
-                                        d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
-                                </svg>
-                                <span>Reset All Scores</span>
-                            </button>
-                            <button class="admin-action-btn calibration-action" onclick="promptCalibrationPassword()">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
-                                    fill="currentColor">
-                                    <path
-                                        d="M19.14 12.94c.04-.31.06-.63.06-.94 0-.31-.02-.63-.06-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" />
-                                </svg>
-                                <span>Calibration Mode</span>
-                            </button>
-                            <button class="admin-action-btn review-action" onclick="promptReviewPassword()">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
-                                    fill="currentColor">
-                                    <path
-                                        d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z" />
-                                </svg>
-                                <span>Review Mode</span>
-                            </button>
-                        </div>
-
-                        <div class="admin-section">
-                            <h3>System Logs</h3>
-                            <div id="admin-log-console" class="admin-log-console">
-                                <div class="log-entry system">> Ready...</div>
-                            </div>
-                        </div>
-
-                        <!-- Changelog Section -->
-                        <div class="admin-section">
-                            <div class="admin-changelog">
-                                <h4>Version History</h4>
-                                <div id="changelog-list" class="changelog-list">
-                                    <!-- Items injected via JS -->
-                                </div>
-                            </div>
-                        </div>
+                <!-- Log console: shown in Settings > System (settings.js moves it there), collects all the time -->
+                <div id="settings-log-holder" hidden>
+                    <div id="admin-log-console" class="admin-log-console">
+                        <div class="log-entry system">> Ready...</div>
                     </div>
-                    <button id="admin-btn" class="admin-btn" onclick="toggleAdminMenu()">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
-                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="12" cy="12" r="3"></circle>
-                            <path
-                                d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z">
-                            </path>
-                        </svg>
-                        <span id="version-label">v2.1</span>
-                    </button>
                 </div>
+                <div id="version-label" class="version-label">v3.0</div>
 
                 <script src="/static/socket.io.min.js"></script>
                 <!-- Module scripts (load order matters — dependencies first) -->
-                <script src="/static/js/audio.js"></script>
-                <script src="/static/js/media.js"></script>
-                <script src="/static/js/quiz.js?v=20261127a"></script>
-                <script src="/static/js/leaderboard.js?v=20261127a"></script>
-                <script src="/static/js/admin.js?v=20261126f"></script>
-                <script src="/static/js/gamepad.js?v=20261127a"></script>
-                <script src="/static/js/app.js?v=20261126c"></script>
-                <script src="/static/js/home.js?v=20261126d"></script>
-                <script src="/static/js/idle.js?v=20261127b"></script>
-                <script src="/static/js/konami.js?v=20261127a"></script>
+                <script src="/static/js/settings.js?v=20261127c"></script>
+                <script src="/static/js/audio.js?v=20261127c"></script>
+                <script src="/static/js/media.js?v=20261127c"></script>
+                <script src="/static/js/quiz.js?v=20261127c"></script>
+                <script src="/static/js/leaderboard.js?v=20261127c"></script>
+                <script src="/static/js/gamepad.js?v=20261127c"></script>
+                <script src="/static/js/app.js?v=20261127c"></script>
+                <script src="/static/js/home.js?v=20261127c"></script>
+                <script src="/static/js/idle.js?v=20261127c"></script>
+                <script src="/static/js/konami.js?v=20261127c"></script>
                 <script src="/static/js/asteroids.js?v=20261126h"></script>
-                <script src="/static/js/nameentry.js?v=20261127a"></script>
+                <script src="/static/js/nameentry.js?v=20261127c"></script>
         </div> <!-- end app-body -->
     </div> <!-- end app-container -->
 </body>

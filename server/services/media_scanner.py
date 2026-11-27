@@ -9,7 +9,8 @@ import os
 from pathlib import Path
 from datetime import datetime, timedelta
 
-from server.config import NEW_CONTENT_DAYS, SUPPORTED_EXTENSIONS
+from server.config import SUPPORTED_EXTENSIONS
+from server.services import settings_store
 
 def is_new_file(filepath: Path) -> bool:
     """
@@ -21,10 +22,13 @@ def is_new_file(filepath: Path) -> bool:
     Returns:
         True if the file is considered new, False otherwise
     """
+    days = int(settings_store.get('skillplayer.new_badge_days'))
+    if days <= 0:
+        return False   # NEW badges turned off in settings
     try:
         mtime = os.path.getmtime(filepath)
         file_date = datetime.fromtimestamp(mtime)
-        cutoff_date = datetime.now() - timedelta(days=NEW_CONTENT_DAYS)
+        cutoff_date = datetime.now() - timedelta(days=days)
         return file_date >= cutoff_date
     except OSError:
         return False

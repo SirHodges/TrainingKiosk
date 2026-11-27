@@ -16,6 +16,7 @@ from flask import Blueprint, jsonify
 from server.config import BASE_DIR, get_content_dir
 from server.database import get_db, get_schema_version
 from server.services import question_bank
+from server.routes.settings import require_admin
 
 system_bp = Blueprint('system', __name__)
 
@@ -57,6 +58,7 @@ def health_check():
         }), 500
 
 @system_bp.route('/update', methods=['POST'])
+@require_admin
 def trigger_update():
     """
     Initiates a software update: triggers systemd path unit to update and reboot.

@@ -55,26 +55,6 @@ socket.on('gamepad_button', (data) => {
 
     // Only handle gamepad input when in gamepad mode and quiz mode
     if (inputMode === 'gamepad' && currentAppMode === 'quiz') {
-        // Check if in calibration mode
-        // Check if in calibration mode
-        if (calibrationMode) {
-            const answerIndex = (data.action && data.action !== 'answer') ? data.action : data.button_index;
-
-            if (calibrationState === 'question' && !calibrationAnswerLocked) {
-                if (answerIndex === 'skip') {
-                    // RB = Mark for Review
-                    markForReview();
-                } else if (answerIndex === 'review_prev') {
-                    // LB = Mark Previous for Review
-                    markPreviousForReview();
-                } else if (answerIndex >= 0 && answerIndex <= 3) {
-                    selectCalibrationAnswer(answerIndex);
-                }
-            }
-            return;
-        }
-
-
         // FAILSAFE: If we receive a button press but are still on the binding screen,
         const bindingScreen = document.getElementById('quiz-binding-screen');
         // 1-player only: in 2-player mode the gamepad_bound handler waits for both players
@@ -138,7 +118,7 @@ socket.on('gamepad_bound', (data) => {
             }
         }
     } else {
-        // 1-Player Logic (or Calibration Mode)
+        // 1-Player Logic
         if (statusText) {
             statusText.textContent = "GAMEPAD BOUND! STARTING...";
             statusText.style.color = "#00ff00"; // Green
@@ -148,26 +128,18 @@ socket.on('gamepad_bound', (data) => {
 
         if (inputMode === 'gamepad') {
             setTimeout(() => {
-                if (calibrationMode) {
-                    // Start calibration game
-                    document.querySelectorAll('.quiz-screen').forEach(screen => screen.classList.remove('active'));
-                    document.getElementById('calibration-game-screen').classList.add('active');
-                    displayCalibrationQuestion();
-                } else {
-                    // Regular quiz countdown
-                    showQuizScreen('countdown');
-                    runCountdown();
-                }
+                showQuizScreen('countdown');
+                runCountdown();
             }, 500);
         }
     }
 });
 
 // Listen for START button hold events (Stop Attempt) - Global Socket
-socket.on('gamepad_start_down', function () {
-    clientLog('[StopHold] gamepad_start_down received! appMode:' + currentAppMode + ' gameActive:' + quizIsGameActive + ' calibration:' + calibrationMode);
+socket.on('gamepad_start_down', function (data) {
+    clientLog('[StopHold] gamepad_start_down received! appMode:' + currentAppMode + ' gameActive:' + quizIsGameActive);
 
-    if (typeof kioskGamepadIntercept === 'function' && kioskGamepadIntercept('start_down')) return;
+    if (typeof kioskGamepadIntercept === 'function' && kioskGamepadIntercept('start_down', data)) return;
 
     // START on the home screen opens the highlighted card
     if (typeof homeHandleStart === 'function' && homeHandleStart()) return;
@@ -187,8 +159,7 @@ socket.on('gamepad_start_down', function () {
     const endScreen = document.getElementById('quiz-end-screen');
     const nameEntry = document.getElementById('quiz-name-entry');
     const enteringName = nameEntry && !nameEntry.classList.contains('hidden');
-    if (endScreen && endScreen.classList.contains('active') && currentAppMode === 'quiz'
-        && !calibrationMode && !enteringName) {
+    if (endScreen && endScreen.classList.contains('active') && currentAppMode === 'quiz' && !enteringName) {
         if (Date.now() - (window.quizEndedAt || 0) < 1500) return; // ignore START mashed as the game ends
         showQuizStartScreen();
         if (inputMode !== 'gamepad') setInputMode('gamepad');
@@ -196,19 +167,15 @@ socket.on('gamepad_start_down', function () {
         return;
     }
 
-    if (currentAppMode === 'quiz') {
-        if (calibrationMode) {
-            // End calibration with START hold
-            startStopHold();
-        } else if (quizIsGameActive) {
-            startStopHold();
-        }
+    // Mid-game: hold START to stop the attempt
+    if (currentAppMode === 'quiz' && quizIsGameActive) {
+        startStopHold();
     }
 });
 
-socket.on('gamepad_start_up', function () {
+socket.on('gamepad_start_up', function (data) {
     clientLog('[StopHold] gamepad_start_up received!');
-    if (typeof kioskGamepadIntercept === 'function' && kioskGamepadIntercept('start_up')) return;
+    if (typeof kioskGamepadIntercept === 'function' && kioskGamepadIntercept('start_up', data)) return;
     // Cancel hold-to-start if on start screen
     const startScreen = document.getElementById('quiz-start-screen');
     if (startScreen && startScreen.classList.contains('active')) {

@@ -17,6 +17,7 @@ function nameEntryIsOpen() {
     if (!end || !end.classList.contains('active')) return false;
     if (currentAppMode !== 'quiz') return false;
     if (typeof asteroidsIsOpen === 'function' && asteroidsIsOpen()) return false;
+    if (typeof settingsIsOpen === 'function' && settingsIsOpen()) return false;
     return true;
 }
 

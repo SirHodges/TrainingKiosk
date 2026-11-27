@@ -42,6 +42,11 @@ class GamepadHandler:
         
         # State tracking for long-presses (e.g., holding START to exit)
         self.start_pressed = {}
+
+        # Buttons currently held on each controller, for the SELECT + START
+        # "open settings" combo (held together for SETTINGS_COMBO_SECONDS)
+        self.held_keys: Dict[str, set] = {}
+        self.combo_timers: Dict[str, threading.Timer] = {}
         
         if EVDEV_AVAILABLE:
             self.running = True
@@ -178,6 +183,10 @@ class GamepadHandler:
         del self.devices[path]
         self.threads.pop(path, None)
         self.inodes.pop(path, None)
+        self.held_keys.pop(path, None)
+        timer = self.combo_timers.pop(path, None)
+        if timer:
+            timer.cancel()
 
         # Free up the player slot if they disconnected
         player_id = self._identify_player(path)
@@ -192,7 +201,15 @@ class GamepadHandler:
             return
             
         is_pressed = (event.keystate == 1)
-        
+
+        # Track held buttons for the SELECT + START settings combo
+        held = self.held_keys.setdefault(path, set())
+        if is_pressed:
+            held.add(event.scancode)
+        else:
+            held.discard(event.scancode)
+        self._update_settings_combo(path)
+
         # ALWAYS emit the raw event for diagnostics (so the frontend tester can see unknown buttons)
         if is_pressed:
             self._emit('raw_evdev_button', {
@@ -258,16 +275,21 @@ class GamepadHandler:
             return # Still not bound, ignore
 
         # Handle Start button special logic (hold to quit)
+        # 'combo' = this START/SELECT is part of SELECT + START, so the page should
+        # skip its normal action (going home, starting a game...)
+        combo = self._combo_partner_held(path, action)
+
         if action == 'start':
             if is_pressed:
                 self.start_pressed[path] = time.time()
-                self._emit('gamepad_start_down', {'player': player_id})
+                self._emit('gamepad_start_down', {'player': player_id, 'combo': combo})
             else:
                 hold_duration = 0
                 if path in self.start_pressed:
                     hold_duration = time.time() - self.start_pressed[path]
                     del self.start_pressed[path]
-                self._emit('gamepad_start_up', {'player': player_id, 'hold_duration_ms': int(hold_duration * 1000)})
+                self._emit('gamepad_start_up', {'player': player_id, 'hold_duration_ms': int(hold_duration * 1000),
+                                                'combo': combo})
             return
 
         # Handle normal buttons (only trigger on press down, not release)
@@ -275,8 +297,42 @@ class GamepadHandler:
             self._emit('gamepad_button', {
                 'player': player_id,
                 'action': action,
-                'button_index': button_index
+                'button_index': button_index,
+                'combo': combo
             })
+
+    SELECT_CODES = {296, 315}
+    START_CODES = {297, 314}
+    SETTINGS_COMBO_SECONDS = 3.0
+
+    def _combo_partner_held(self, path: str, action: Optional[str]) -> bool:
+        held = self.held_keys.get(path, set())
+        if action == 'start':
+            return bool(held & self.SELECT_CODES)
+        if action == 'select':
+            return bool(held & self.START_CODES)
+        return False
+
+    def _update_settings_combo(self, path: str):
+        """Start or cancel the timer for SELECT + START held together."""
+        held = self.held_keys.get(path, set())
+        both = bool(held & self.SELECT_CODES) and bool(held & self.START_CODES)
+        timer = self.combo_timers.get(path)
+        if both and not timer:
+            t = threading.Timer(self.SETTINGS_COMBO_SECONDS, self._fire_settings_combo, args=(path,))
+            t.daemon = True
+            self.combo_timers[path] = t
+            t.start()
+        elif not both and timer:
+            timer.cancel()
+            self.combo_timers.pop(path, None)
+
+    def _fire_settings_combo(self, path: str):
+        self.combo_timers.pop(path, None)
+        held = self.held_keys.get(path, set())
+        if (held & self.SELECT_CODES) and (held & self.START_CODES):
+            print(f"Settings combo held on {path}", flush=True)
+            self._emit('settings_combo', {'path': path})
 
     def _handle_dpad(self, path: str, player_id: Optional[int], event: Any):
         """Translates D-Pad (HAT) or left analog stick movement.

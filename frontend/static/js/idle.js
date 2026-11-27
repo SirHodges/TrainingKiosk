@@ -1,9 +1,7 @@
 /* idle.js - Return to the home screen after a few minutes without any input */
 
-// Limits (milliseconds). Override from the console for testing, e.g. window.KIOSK_IDLE_LIMIT_MS = 20000
-const IDLE_DEFAULT_LIMIT_MS = 3 * 60 * 1000;   // normal screens
-const IDLE_PDF_LIMIT_MS = 10 * 60 * 1000;      // a PDF bulletin is open (scrolling inside it can't be detected)
-const IDLE_WARN_MS = 15 * 1000;                // countdown toast before going home
+// Limits come from Settings > Kiosk. For testing, override from the console:
+// window.KIOSK_IDLE_LIMIT_MS = 20000
 
 let idleLastActivity = Date.now();
 let idleToastEl = null;
@@ -12,7 +10,12 @@ function idleLimitMs() {
     if (window.KIOSK_IDLE_LIMIT_MS) return window.KIOSK_IDLE_LIMIT_MS;
     const pdf = document.getElementById('pdf-viewer');
     const pdfOpen = pdf && pdf.style.display !== 'none' && currentAppMode === 'skillplayer';
-    return pdfOpen ? IDLE_PDF_LIMIT_MS : IDLE_DEFAULT_LIMIT_MS;
+    // A PDF gets longer: scrolling inside it can't be detected
+    return (pdfOpen ? kioskSetting('kiosk.idle_pdf_minutes') : kioskSetting('kiosk.idle_minutes')) * 60 * 1000;
+}
+
+function idleWarnMs() {
+    return Math.min(kioskSetting('kiosk.idle_warning_seconds') * 1000, idleLimitMs() - 1000);
 }
 
 function idleActivity() {
@@ -46,8 +49,8 @@ function kioskAxisDirection(d) {
 function idleIsExempt() {
     const gameOpen = typeof asteroidsIsOpen === 'function' && asteroidsIsOpen();
     if (gameOpen) return false;                       // Asteroids can time out (title/game-over left alone)
+    if (typeof settingsIsOpen === 'function' && settingsIsOpen()) return false;  // an admin walked away: sign out
     if (currentAppMode === 'home') return true;       // already home
-    if (typeof calibrationMode !== 'undefined' && calibrationMode) return true;  // admin is calibrating
     if (currentAppMode === 'quiz') {
         // A quiz round in progress ends by itself
         const game = document.getElementById('quiz-game-screen');
@@ -100,9 +103,10 @@ setInterval(() => {
         console.log('[Idle] No input for ' + Math.round(idleFor / 1000) + 's - returning home');
         idleHideToast();
         if (typeof asteroidsIsOpen === 'function' && asteroidsIsOpen()) closeAsteroids();
+        if (typeof settingsIsOpen === 'function' && settingsIsOpen()) closeSettings();   // also signs out
         if (currentAppMode !== 'home') goHome();
         idleLastActivity = Date.now();
-    } else if (idleFor >= limit - IDLE_WARN_MS) {
+    } else if (idleFor >= limit - idleWarnMs()) {
         idleShowToast(Math.ceil((limit - idleFor) / 1000));
     }
 }, 1000);

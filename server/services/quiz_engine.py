@@ -12,7 +12,7 @@ import uuid
 import time
 from typing import Dict, Any, List, Optional
 
-from server.config import DEAL_SIZE
+from server.services import settings_store
 
 # Global state to keep track of active quiz sessions and the question deck
 # In a distributed production app we'd use Redis, but for a single Kiosk, memory is fine.
@@ -78,9 +78,10 @@ def create_session(db_conn) -> Optional[QuizSession]:
         A new QuizSession instance, or None if there are no questions available.
     """
     global quiz_deck
-    
+    deal_size = int(settings_store.get('quiz.questions_per_round'))
+
     # Check if we need to rebuild the deck
-    if len(quiz_deck) < DEAL_SIZE:
+    if len(quiz_deck) < deal_size:
         _rebuild_deck(db_conn)
         
     # If there are still no questions (e.g. database is empty), return None
@@ -88,7 +89,7 @@ def create_session(db_conn) -> Optional[QuizSession]:
         return None
         
     # Deal questions from the top of the deck
-    deal_amount = min(DEAL_SIZE, len(quiz_deck))
+    deal_amount = min(deal_size, len(quiz_deck))
     dealt_questions = []
     
     for _ in range(deal_amount):

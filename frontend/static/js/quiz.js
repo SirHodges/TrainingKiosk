@@ -11,7 +11,7 @@ let quizLocks = { p1: false, p2: false };
 let quizStreaks = { p1: 0, p2: 0 };
 
 // Legacy/Global (used for 1P or tracking)
-let quizTimeRemaining = 60;
+let quizTimeRemaining = kioskSetting('quiz.round_seconds');
 
 let quizTimerInterval = null;
 let quizIsGameActive = false;
@@ -102,7 +102,7 @@ function resetQuiz() {
     quizQuestions = [];
     quizCurrentQuestionIndex = 0;
     quizScore = 0;
-    quizTimeRemaining = 60;
+    quizTimeRemaining = kioskSetting('quiz.round_seconds');
     quizIsAnswerLocked = false;
 
     // Reset UI
@@ -174,11 +174,11 @@ async function startQuiz() {
                 // quizTimers = { p1: 60, p2: 60 }; // Removed legacy
                 quizStreaks = { p1: 0, p2: 0 };
                 quizLocks = { p1: false, p2: false };
-                quizTimeRemaining = 60; // Use shared timer
+                quizTimeRemaining = kioskSetting('quiz.round_seconds'); // Use shared timer
             } else {
                 // 1-Player State
                 document.querySelectorAll('.input-toggle-btn').forEach(btn => btn.style.display = 'flex');
-                quizTimeRemaining = 60;
+                quizTimeRemaining = kioskSetting('quiz.round_seconds');
                 quizStreak = 0;
             }
 
@@ -317,7 +317,7 @@ function updateQuizTimerDisplay(instant = false) {
     }
 
     // Update timer bar
-    const percentage = Math.max(0, Math.min(100, (quizTimeRemaining / 60) * 100));
+    const percentage = Math.max(0, Math.min(100, (quizTimeRemaining / kioskSetting('quiz.round_seconds')) * 100));
     quizElements.timerFill.style.width = `${percentage}%`;
     
     if (instant) {
@@ -341,6 +341,7 @@ function updateQuizTimerDisplay(instant = false) {
 }
 
 function applyQuizPenalty(seconds, playerIndex = 1) {
+    if (!seconds) return;   // penalty set to 0 in settings
     // Always subtract from SHARED timer
     quizTimeRemaining = Math.max(0, quizTimeRemaining - seconds);
     updateQuizTimerDisplay();
@@ -521,7 +522,7 @@ async function selectQuizAnswer(answerIndex, playerIndex = 1) {
                 quizScores[pKey]++;
 
                 // TIME BONUS for 2P
-                quizTimeRemaining = Math.min(quizTimeRemaining + 2, 120);
+                quizTimeRemaining = Math.min(quizTimeRemaining + kioskSetting('quiz.correct_bonus_seconds'), kioskSetting('quiz.max_seconds'));
                 updateQuizTimerDisplay();
 
                 updateStreak(true, playerIndex);
@@ -539,9 +540,10 @@ async function selectQuizAnswer(answerIndex, playerIndex = 1) {
                 quizScore += pointsEarned;
                 quizElements.score.textContent = quizScore;
                 showFloatingScore(pointsEarned);
-                quizTimeRemaining = Math.min(quizTimeRemaining + 2, 120);
+                quizTimeRemaining = Math.min(quizTimeRemaining + kioskSetting('quiz.correct_bonus_seconds'), kioskSetting('quiz.max_seconds'));
                 updateQuizTimerDisplay();
-                showQuizFeedback('Correct! +2 seconds', 'correct');
+                const bonus = kioskSetting('quiz.correct_bonus_seconds');
+                showQuizFeedback(bonus > 0 ? `Correct! +${secondsText(bonus)}` : 'Correct!', 'correct');
                 updateStreak(true);
             }
 
@@ -601,11 +603,11 @@ async function selectQuizAnswer(answerIndex, playerIndex = 1) {
 
                     // Initialize Lock Visual (Countdown)
                     if (pOverlay) {
-                        pOverlay.innerHTML = `<div class="lock-countdown">3</div>`;
+                        pOverlay.innerHTML = `<div class="lock-countdown">${kioskSetting('quiz.lockout_seconds')}</div>`;
                     }
 
                     // Countdown Timer (Logic + sync check)
-                    let lockTime = 3000; // ms
+                    let lockTime = kioskSetting('quiz.lockout_seconds') * 1000; // ms
                     const intervalStep = 100;
                     const lockInterval = setInterval(() => {
                         if (!quizIsGameActive || quizCurrentQuestionIndex !== currentQIndex) {
@@ -635,8 +637,9 @@ async function selectQuizAnswer(answerIndex, playerIndex = 1) {
             } else {
                 // 1P Logic (Penalty)
                 gameStats.wrong++;
-                showQuizFeedback('Wrong! -5 seconds penalty', 'penalty');
-                applyQuizPenalty(5);
+                const penalty = kioskSetting('quiz.wrong_penalty_seconds');
+                showQuizFeedback(penalty > 0 ? `Wrong! -${secondsText(penalty)} penalty` : 'Wrong!', 'penalty');
+                applyQuizPenalty(penalty);
                 updateStreak(false);
 
                 if (buttons[answerIndex]) buttons[answerIndex].classList.add('wrong');
@@ -771,8 +774,8 @@ function updateStreak(correct, playerIndex = 1) {
                 gameStats.streakCount++;
             }
 
-            // Only show indicator at streak of 3 or more
-            if (quizStreak >= 3) {
+            // Only show indicator once the streak reaches the setting (3 by default)
+            if (quizStreak >= kioskSetting('quiz.streak_min')) {
                 const indicator = document.getElementById('streak-indicator');
                 const streakText = document.getElementById('streak-text');
                 if (indicator && streakText) {
@@ -798,8 +801,7 @@ function updateStreak(correct, playerIndex = 1) {
     }
 }
 
-// 2-Player streak chip under each player's score (shown from a streak of 3, like 1P)
-const PLAYER_STREAK_MIN = 3;
+// 2-Player streak chip under each player's score (shown from the same streak as 1P)
 const PLAYER_STREAK_LABELS = { basic: 'Streak!', fire: 'On Fire!', mega: 'Megastreak!', ultra: 'ULTRASTREAK!', paragod: 'PARAGOD!' };
 const PLAYER_STREAK_FLAME = '<svg class="ps-flame" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">' +
     '<path d="M13.5.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67zM11.71 19c-1.78 0-3.22-1.4-3.22-3.14 0-1.62 1.05-2.76 2.81-3.12 1.77-.36 3.6-1.21 4.62-2.58.39 1.29.59 2.65.59 4.04 0 2.65-2.15 4.8-4.8 4.8z"/></svg>';
@@ -808,7 +810,7 @@ function updatePlayerStreakBadge(pKey, pop = false) {
     const el = document.getElementById(pKey + '-streak');
     if (!el) return;
     const n = quizStreaks[pKey] || 0;
-    if (n < PLAYER_STREAK_MIN) {
+    if (n < kioskSetting('quiz.streak_min')) {
         el.className = 'player-streak hidden';
         return;
     }
@@ -858,9 +860,9 @@ async function skipQuestion(playerIndex = 1) {
     // 1-PLAYER MODE
     if (quizPlayerCount === 1) {
         quizIsAnswerLocked = true;
-        // Apply 1 second penalty
-        applyQuizPenalty(1);
-        showQuizFeedback('Skipped! -1 second', 'penalty');
+        const skipPenalty = kioskSetting('quiz.skip_penalty_seconds');
+        applyQuizPenalty(skipPenalty);
+        showQuizFeedback(skipPenalty > 0 ? `Skipped! -${secondsText(skipPenalty)}` : 'Skipped!', 'penalty');
         gameStats.skips++;
         updateStreak(false);
 
@@ -918,8 +920,7 @@ async function skipQuestion(playerIndex = 1) {
     }
 
     // STEAL OPPORTUNITY for the OTHER player
-    // Start Steal Timer (4 seconds)
-    startStealTimer(4);
+    startStealTimer(kioskSetting('quiz.steal_seconds'));
 }
 
 function startStealTimer(seconds) {
@@ -999,11 +1000,6 @@ async function trackSkipOnServer(playerIndex = 1) {
 
 function stopQuizAttempt() {
     console.log('[StopHold] stopQuizAttempt() CALLED');
-    // Check if in calibration mode
-    if (calibrationMode) {
-        endCalibration();
-        return;
-    }
     // End the quiz immediately
     endQuiz();
 }
@@ -1097,8 +1093,8 @@ function endQuiz() {
             : 'Play Again';
     }
 
-    // Auto-return to start screen after 60 seconds
-    let autoReturnSeconds = 60;
+    // Auto-return to the start screen (Settings > Quiz Challenge)
+    let autoReturnSeconds = kioskSetting('quiz.end_return_seconds');
     // Stop any previous auto-return timer first. Leftover copies kept
     // forcing the start screen every second and flooding the leaderboard API.
     if (endScreenAutoReturnTimer) {

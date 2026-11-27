@@ -1,5 +1,10 @@
 [
     {
+        "version": "3.0",
+        "date": "2026-11-27",
+        "desc": "New home screen, hidden Settings page (hold SELECT + START, then the code) with Quiz, Leaderboard, SkillPlayer and Kiosk options plus a sign-in log, idle return to home, controller name entry, and a secret. Calibration and Review modes moved online."
+    },
+    {
         "version": "2.8",
         "date": "2026-03-18",
         "desc": "Added Deck shuffling logic to reduce chance of repeat questions"

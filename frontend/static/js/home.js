@@ -43,11 +43,10 @@ function goHome() {
     homeSelect(homeSelectedIndex);
 }
 
-// SELECT on the controller goes home, except mid-game or during calibration
+// SELECT on the controller goes home, except mid-game
 function canGoHomeFromGamepad() {
     if (isAtHome()) return false;
     if (currentAppMode === 'quiz') {
-        if (typeof calibrationMode !== 'undefined' && calibrationMode) return false;
         const game = document.getElementById('quiz-game-screen');
         const countdown = document.getElementById('quiz-countdown-screen');
         if ((game && game.classList.contains('active')) ||

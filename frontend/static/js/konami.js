@@ -9,10 +9,12 @@ const KONAMI_B_CODES = [290, 305];    // SNES-style USB pad B, 8BitDo B
 let konamiPos = 0;
 let konamiSwallowUntil = 0;   // swallow the UI action of the B/A press that belongs to the code
 
-// Not during a quiz round (B/A are answers there) or calibration, or while the game is open
+// Not during a quiz round (B/A are answers there), while the game or settings are open,
+// or when the game is switched off in settings
 function konamiAllowed() {
     if (typeof asteroidsIsOpen === 'function' && asteroidsIsOpen()) return false;
-    if (typeof calibrationMode !== 'undefined' && calibrationMode) return false;
+    if (typeof settingsIsOpen === 'function' && settingsIsOpen()) return false;
+    if (typeof kioskSetting === 'function' && !kioskSetting('kiosk.asteroids_enabled')) return false;
     if (currentAppMode === 'quiz' && quizIsGameActive) return false;
     if (typeof nameEntryIsOpen === 'function' && nameEntryIsOpen()) return false;   // arrows/B/A type a name there
     return true;
@@ -57,6 +59,11 @@ function kioskSwallowNextButton() {
 
 // Called first in each gamepad handler (gamepad.js). Returns true if the event is used up here.
 function kioskGamepadIntercept(type, data) {
+    // Settings code entry / settings page open: they read the controllers themselves
+    if (typeof settingsIsOpen === 'function' && settingsIsOpen()) return true;
+    // START/SELECT pressed as part of the SELECT + START settings combo: no normal action
+    if (data && data.combo) return true;
+
     if (type === 'button' && konamiSwallowUntil && Date.now() < konamiSwallowUntil) {
         konamiSwallowUntil = 0;
         return true;

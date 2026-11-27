@@ -28,7 +28,7 @@ from contextlib import contextmanager
 # Import our settings to get the database path
 from server.config import DATABASE_PATH, DATA_DIR, BASE_DIR
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 
 def get_db_connection():
@@ -294,9 +294,22 @@ def _migrate_to_2(db):
                 db.execute('INSERT OR IGNORE INTO question_tags VALUES (?, ?, ?)', (row['id'], tag_type, v))
 
 
+def _migrate_to_3(db):
+    """Settings page sign-in log (the code itself is never stored here)."""
+    db.execute('''
+        CREATE TABLE IF NOT EXISTS admin_signins (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            attempted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            success INTEGER NOT NULL,     -- 1 = signed in, 0 = wrong code
+            method TEXT                   -- controller | keyboard | mouse
+        )
+    ''')
+
+
 MIGRATIONS = [
     (1, _migrate_to_1),
     (2, _migrate_to_2),
+    (3, _migrate_to_3),
 ]
 
 

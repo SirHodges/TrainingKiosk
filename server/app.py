@@ -34,6 +34,7 @@ from server.routes.quiz import quiz_bp
 from server.routes.leaderboard import leaderboard_bp
 from server.routes.system import system_bp
 from server.routes.geogame import geogame_bp
+from server.routes.settings import settings_bp
 
 def create_app():
     """
@@ -54,6 +55,7 @@ def create_app():
     app.register_blueprint(leaderboard_bp, url_prefix='/api/leaderboard')
     app.register_blueprint(system_bp, url_prefix='/api/system')
     app.register_blueprint(geogame_bp, url_prefix='/api/geogame')
+    app.register_blueprint(settings_bp, url_prefix='/api/settings')
 
     # Add a route to serve the main HTML page
     @app.route('/')

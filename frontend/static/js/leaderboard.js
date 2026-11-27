@@ -142,19 +142,6 @@ async function submitQuizScore() {
     const name = quizElements.playerName.value.trim().toUpperCase() || 'ANON';
 
     try {
-        // Check for secret NUKE command to clear leaderboard
-        if (name === 'NUKE') {
-            const response = await fetch('/api/leaderboard/nuke', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' }
-            });
-            const data = await response.json();
-            quizElements.nameEntry.classList.add('hidden');
-            displayQuizScores(data.scores, quizElements.endScoresList);
-            displayQuizScores(data.scores, quizElements.sidebarScoresList);
-            return;
-        }
-
         const response = await fetch('/api/leaderboard/score', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },

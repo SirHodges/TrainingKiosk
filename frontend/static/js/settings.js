@@ -1,0 +1,814 @@
+/* settings.js - Kiosk settings (v3.0)
+
+   kioskSetting(key)   value of a setting (falls back to the built-in default)
+   Opening:            hold SELECT + START on a controller for 3 seconds (server sends
+                       'settings_combo'), or Ctrl+Shift+S on a keyboard
+   Code entry:         controller A/B/X/Y + START, keyboard a/b/x/y + Enter, or click
+   Settings page:      mouse and keyboard; values are stored on the Pi (data/settings.json)
+
+   This file loads first: other scripts call kioskSetting() while they load.
+   The socket handlers are set up once the page has finished loading (gamepad.js owns the socket). */
+
+// Same defaults as server/services/settings_store.py (used until the Pi answers)
+const SETTINGS_DEFAULTS = {
+    'kiosk.home_title': 'Training Kiosk',
+    'kiosk.idle_minutes': 3,
+    'kiosk.idle_pdf_minutes': 10,
+    'kiosk.idle_warning_seconds': 15,
+    'kiosk.asteroids_enabled': true,
+    'kiosk.volume_percent': 50,
+    'quiz.round_seconds': 60,
+    'quiz.max_seconds': 120,
+    'quiz.correct_bonus_seconds': 2,
+    'quiz.wrong_penalty_seconds': 5,
+    'quiz.skip_penalty_seconds': 1,
+    'quiz.questions_per_round': 20,
+    'quiz.streak_min': 3,
+    'quiz.lockout_seconds': 3,
+    'quiz.steal_seconds': 4,
+    'quiz.end_return_seconds': 60,
+    'leaderboard.size': 10,
+    'leaderboard.expiry_days': 14,
+    'skillplayer.new_badge_days': 14,
+    'skillplayer.default_category': 'Skills',
+};
+
+let kioskSettings = {};          // values from the Pi
+let kioskSettingsLoaded = false;
+
+function kioskSetting(key) {
+    return (key in kioskSettings) ? kioskSettings[key] : SETTINGS_DEFAULTS[key];
+}
+
+// "1 second", "5 seconds"
+function secondsText(n) {
+    return `${n} second${n === 1 ? '' : 's'}`;
+}
+
+// Round length for the rules text: "1 minute", "2 minutes", "90 seconds" (fr: "90 secondes")
+function durationText(sec, lang) {
+    if (sec % 60 === 0) {
+        const m = sec / 60;
+        return `${m} minute${m === 1 ? '' : 's'}`;
+    }
+    return lang === 'fr' ? `${sec} secondes` : `${sec} seconds`;
+}
+
+// ===========================================
+// Applying settings to the page
+// ===========================================
+function applyKioskSettings(prev) {
+    const changed = key => !prev || prev[key] !== kioskSetting(key);
+
+    const title = document.querySelector('.home-title');
+    if (title) title.textContent = kioskSetting('kiosk.home_title');
+
+    // Volume: only when it changes, so it doesn't undo the slider on every save
+    if (changed('kiosk.volume_percent')) {
+        const vol = Math.max(0, Math.min(1, kioskSetting('kiosk.volume_percent') / 100));
+        if (typeof updateVolume === 'function') updateVolume(vol);
+        const slider = document.getElementById('quiz-volume');
+        if (slider) slider.value = vol;
+    }
+
+    // SkillPlayer opens on this category (switched only while nobody is using SkillPlayer)
+    if (changed('skillplayer.default_category') && typeof currentCategory !== 'undefined') {
+        const cat = kioskSetting('skillplayer.default_category');
+        if (currentCategory !== cat && document.body.classList.contains('at-home')) {
+            if (typeof selectCategory === 'function' && document.getElementById('category-title')) {
+                selectCategory(cat);
+                if (typeof loadCategories === 'function') loadCategories();
+            } else {
+                currentCategory = cat;
+            }
+        }
+    }
+
+    // Rules text on the home card, quiz start screen and countdown
+    const round = kioskSetting('quiz.round_seconds');
+    const bonus = kioskSetting('quiz.correct_bonus_seconds');
+    const penalty = kioskSetting('quiz.wrong_penalty_seconds');
+    const text = {
+        'round-en': durationText(round, 'en'),
+        'round-fr': durationText(round, 'fr'),
+        'bonus': `+${secondsText(bonus)}`,
+        'penalty': `-${secondsText(penalty)}`,
+        'lockout': `${kioskSetting('quiz.lockout_seconds')}s`,
+    };
+    document.querySelectorAll('[data-rule]').forEach(el => {
+        const t = text[el.dataset.rule];
+        if (t !== undefined) el.textContent = t;
+    });
+}
+
+async function loadKioskSettings() {
+    try {
+        const res = await fetch('/api/settings');
+        const data = await res.json();
+        if (data && data.values) {
+            const prev = kioskSettingsLoaded ? { ...kioskSettings } : null;
+            kioskSettings = data.values;
+            kioskSettingsLoaded = true;
+            applyKioskSettings(prev);
+        }
+    } catch (e) {
+        console.warn('[Settings] Could not load settings, using defaults', e);
+        applyKioskSettings(null);
+    }
+}
+
+// Version label (bottom right) + version history in Settings > System
+let kioskChangelog = [];
+async function loadKioskChangelog() {
+    try {
+        const res = await fetch('/static/changelog.json?t=' + Date.now());
+        kioskChangelog = await res.json();
+        const label = document.getElementById('version-label');
+        if (label && kioskChangelog.length) label.textContent = `v${kioskChangelog[0].version}`;
+    } catch (e) {
+        console.warn('[Settings] Could not load changelog', e);
+    }
+}
+
+// ===========================================
+// Open / close
+// ===========================================
+let settingsState = 'closed';    // 'closed' | 'code' | 'page'
+let settingsToken = null;
+let settingsInputMethod = 'keyboard';
+
+function settingsIsOpen() {
+    return settingsState !== 'closed';
+}
+
+function settingsCanOpen() {
+    if (settingsIsOpen()) return false;
+    if (typeof asteroidsIsOpen === 'function' && asteroidsIsOpen()) return false;
+    if (typeof quizIsGameActive !== 'undefined' && quizIsGameActive) return false;
+    const countdown = document.getElementById('quiz-countdown-screen');
+    if (countdown && countdown.classList.contains('active') && currentAppMode === 'quiz') return false;
+    return true;
+}
+
+function openSettingsEntry(method) {
+    if (!settingsCanOpen()) return;
+    // Leave the "press any button" screen so typing the code can't start a game behind us
+    const binding = document.getElementById('quiz-binding-screen');
+    if (binding && binding.classList.contains('active') && typeof showQuizStartScreen === 'function') {
+        showQuizStartScreen();
+    }
+    if (typeof cancelStartHold === 'function') cancelStartHold();
+    if (typeof cancelStopHold === 'function') cancelStopHold();
+
+    settingsInputMethod = method || 'keyboard';
+    settingsState = 'code';
+    codeEntry = '';
+    codeMessage('', '');
+    renderCodeDots();
+    document.getElementById('settings-code').classList.remove('hidden');
+    if (codeLockedUntil > Date.now()) startLockCountdown();
+}
+
+// Close everything and sign out (also used by the idle timeout)
+function closeSettings() {
+    if (settingsToken) {
+        fetch('/api/settings/signout', { method: 'POST', headers: { 'X-Admin-Token': settingsToken } }).catch(() => { });
+    }
+    settingsToken = null;
+    settingsState = 'closed';
+    settingsPending = {};
+    settingsErrors = {};
+    document.getElementById('settings-code').classList.add('hidden');
+    document.getElementById('settings-page').classList.add('hidden');
+    // Put the log console back in its hidden holder so it keeps collecting
+    const log = document.getElementById('admin-log-console');
+    const holder = document.getElementById('settings-log-holder');
+    if (log && holder && log.parentElement !== holder) holder.appendChild(log);
+}
+
+function requestCloseSettings() {
+    if (settingsState === 'page' && Object.keys(settingsPending).length &&
+        !confirm('You have unsaved changes. Close without saving?')) return;
+    closeSettings();
+}
+
+// ===========================================
+// Code entry
+// ===========================================
+const CODE_MAX = 8;
+const CODE_SCANCODES = { 289: 'A', 304: 'A', 290: 'B', 305: 'B', 288: 'X', 307: 'X', 291: 'Y', 308: 'Y' };
+const CODE_START = [297, 314];
+const CODE_SELECT = [296, 315];
+let codeEntry = '';
+let codeBusy = false;
+let codeLockedUntil = 0;
+let codeLockTimer = null;
+
+function codeLocked() {
+    return codeLockedUntil > Date.now();
+}
+
+function codeAdd(letter, method) {
+    if (settingsState !== 'code' || codeBusy || codeLocked()) return;
+    settingsInputMethod = method;
+    if (codeEntry.length >= CODE_MAX) return;
+    codeEntry += letter;
+    codeMessage('', '');
+    renderCodeDots();
+    const btn = document.querySelector(`#settings-code .sc-btn[data-letter="${letter}"]`);
+    if (btn) { btn.classList.remove('sc-press'); void btn.offsetWidth; btn.classList.add('sc-press'); }
+}
+
+function codeBackspace() {
+    codeEntry = codeEntry.slice(0, -1);
+    renderCodeDots();
+}
+
+// SELECT / Clear: clears what's typed, or closes if nothing is typed
+function codeClearOrCancel() {
+    if (codeEntry) { codeEntry = ''; codeMessage('', ''); renderCodeDots(); }
+    else closeSettings();
+}
+
+function renderCodeDots() {
+    const dots = document.getElementById('sc-dots');
+    if (!dots) return;
+    let html = '';
+    for (let i = 0; i < Math.max(4, codeEntry.length); i++) {
+        html += `<span class="sc-dot ${i < codeEntry.length ? 'filled' : ''}"></span>`;
+    }
+    dots.innerHTML = html;
+}
+
+function codeMessage(text, kind) {
+    const el = document.getElementById('sc-msg');
+    if (!el) return;
+    el.textContent = text;
+    el.className = 'sc-msg ' + (kind || '');
+}
+
+function startLockCountdown() {
+    clearInterval(codeLockTimer);
+    const tick = () => {
+        const left = Math.ceil((codeLockedUntil - Date.now()) / 1000);
+        if (left <= 0) {
+            clearInterval(codeLockTimer);
+            codeMessage('You can try again now.', '');
+            return;
+        }
+        codeMessage(`Too many wrong codes. Try again in ${left}s.`, 'error');
+    };
+    tick();
+    codeLockTimer = setInterval(tick, 250);
+}
+
+async function codeSubmit(method) {
+    if (settingsState !== 'code' || codeBusy || codeLocked()) return;
+    if (method) settingsInputMethod = method;
+    if (!codeEntry) { codeMessage('Enter the code first.', 'error'); return; }
+    codeBusy = true;
+    const code = codeEntry;
+    codeEntry = '';
+    renderCodeDots();
+    try {
+        const res = await fetch('/api/settings/signin', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ code, method: settingsInputMethod }),
+        });
+        const data = await res.json();
+        if (res.ok && data.token) {
+            settingsToken = data.token;
+            await openSettingsPage(data.failed_since_last || 0);
+        } else if (data.locked_seconds) {
+            codeLockedUntil = Date.now() + data.locked_seconds * 1000;
+            startLockCountdown();
+        } else {
+            const left = data.attempts_left;
+            codeMessage(left !== undefined
+                ? `Wrong code. ${left} ${left === 1 ? 'try' : 'tries'} left before a short lockout.`
+                : 'Wrong code.', 'error');
+            const box = document.querySelector('#settings-code .sc-box');
+            if (box) { box.classList.remove('sc-shake'); void box.offsetWidth; box.classList.add('sc-shake'); }
+        }
+    } catch (e) {
+        codeMessage('Could not reach the kiosk server.', 'error');
+    }
+    codeBusy = false;
+}
+
+function buildCodeOverlay() {
+    const el = document.createElement('div');
+    el.id = 'settings-code';
+    el.className = 'settings-code-overlay hidden';
+    el.innerHTML = `
+        <div class="sc-box">
+            <h2>Settings</h2>
+            <p class="sc-sub">Enter the code</p>
+            <div id="sc-dots" class="sc-dots"></div>
+            <div class="sc-pad">
+                <button class="sc-btn sc-x" data-letter="X">X</button>
+                <button class="sc-btn sc-y" data-letter="Y">Y</button>
+                <button class="sc-btn sc-a" data-letter="A">A</button>
+                <button class="sc-btn sc-b" data-letter="B">B</button>
+            </div>
+            <div id="sc-msg" class="sc-msg"></div>
+            <div class="sc-actions">
+                <button class="sc-action" data-act="cancel">Cancel</button>
+                <button class="sc-action" data-act="clear">Clear</button>
+                <button class="sc-action sc-primary" data-act="enter">Enter</button>
+            </div>
+            <p class="sc-help">Controller: press the buttons, START to enter, SELECT to clear or close.<br>
+                Keyboard: A B X Y, Enter, Backspace, Esc.</p>
+        </div>`;
+    el.addEventListener('click', (e) => {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+        if (btn.dataset.letter) codeAdd(btn.dataset.letter, 'mouse');
+        else if (btn.dataset.act === 'enter') codeSubmit('mouse');
+        else if (btn.dataset.act === 'clear') { codeEntry = ''; codeMessage('', ''); renderCodeDots(); }
+        else if (btn.dataset.act === 'cancel') closeSettings();
+    });
+    document.body.appendChild(el);
+    renderCodeDots();
+}
+
+// ===========================================
+// Settings page
+// ===========================================
+let settingsAdmin = null;        // { sections, schema, values, signins, version, updated_at }
+let settingsPending = {};        // key -> new value, not saved yet
+let settingsErrors = {};         // key -> message from the server
+let settingsSection = 'kiosk';
+let settingsSigninView = null;   // latest /signins answer
+
+function adminFetch(url, options = {}) {
+    options.headers = Object.assign({}, options.headers || {}, { 'X-Admin-Token': settingsToken || '' });
+    if (options.body && !options.headers['Content-Type']) options.headers['Content-Type'] = 'application/json';
+    return fetch(url, options).then(async res => {
+        let data = {};
+        try { data = await res.json(); } catch (e) { }
+        if (res.status === 401 && settingsState === 'page') {
+            // Signed out (timed out) - back to the code screen
+            settingsToken = null;
+            document.getElementById('settings-page').classList.add('hidden');
+            settingsState = 'code';
+            settingsPending = {};
+            document.getElementById('settings-code').classList.remove('hidden');
+            codeMessage('Signed out. Enter the code again.', 'error');
+        }
+        return { ok: res.ok, status: res.status, data };
+    });
+}
+
+async function openSettingsPage(failedSinceLast) {
+    const r = await adminFetch('/api/settings/admin');
+    if (!r.ok) { codeMessage('Could not open settings.', 'error'); return; }
+    settingsAdmin = r.data;
+    settingsPending = {};
+    settingsErrors = {};
+    settingsSection = 'kiosk';
+    settingsState = 'page';
+    document.getElementById('settings-code').classList.add('hidden');
+    document.getElementById('settings-page').classList.remove('hidden');
+
+    const banner = document.getElementById('sp-banner');
+    if (failedSinceLast > 0) {
+        banner.innerHTML = `⚠️ ${failedSinceLast} wrong code ${failedSinceLast === 1 ? 'attempt' : 'attempts'} since the last sign-in.
+            <button class="sp-link" data-goto="system">See sign-in attempts</button>`;
+        banner.classList.remove('hidden');
+    } else {
+        banner.classList.add('hidden');
+    }
+    renderSettingsNav();
+    renderSettingsSection();
+}
+
+function settingValue(key) {
+    return (key in settingsPending) ? settingsPending[key] : settingsAdmin.values[key];
+}
+
+function formatSettingValue(spec, v) {
+    if (spec.type === 'bool') return v ? 'On' : 'Off';
+    if (spec.type === 'text') return `"${v}"`;
+    return spec.unit ? `${v} ${spec.unit}` : `${v}`;
+}
+
+function setPending(key, value) {
+    const saved = settingsAdmin.values[key];
+    if (value === saved) delete settingsPending[key];
+    else settingsPending[key] = value;
+    delete settingsErrors[key];
+    renderSaveBar();
+}
+
+function renderSettingsNav() {
+    const nav = document.getElementById('sp-nav');
+    nav.innerHTML = settingsAdmin.sections.map(s => {
+        const dirty = Object.keys(settingsPending).some(k => k.startsWith(s.id + '.'));
+        return `<button class="sp-nav-btn ${s.id === settingsSection ? 'active' : ''}" data-section="${s.id}">
+            ${escapeHtml(s.title)}${dirty ? ' <span class="sp-dirty">●</span>' : ''}</button>`;
+    }).join('');
+}
+
+function renderSaveBar() {
+    const n = Object.keys(settingsPending).length;
+    const bar = document.getElementById('sp-savebar');
+    bar.classList.toggle('hidden', n === 0);
+    document.getElementById('sp-savebar-text').textContent = `${n} unsaved ${n === 1 ? 'change' : 'changes'}`;
+    renderSettingsNav();
+}
+
+function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function fieldHtml(spec) {
+    const v = settingValue(spec.key);
+    const k = escapeHtml(spec.key);
+    let control;
+    if (spec.type === 'bool') {
+        control = `<label class="sp-toggle"><input type="checkbox" data-key="${k}" ${v ? 'checked' : ''}>
+            <span class="sp-toggle-track"><span class="sp-toggle-knob"></span></span>
+            <span class="sp-toggle-text">${v ? 'On' : 'Off'}</span></label>`;
+    } else if (spec.type === 'text') {
+        control = `<input type="text" class="sp-text" data-key="${k}" value="${escapeHtml(v)}"
+            ${spec.max_length ? `maxlength="${spec.max_length}"` : ''}>`;
+    } else {
+        control = `<div class="sp-stepper">
+            <button class="sp-step" data-key="${k}" data-step="-1">−</button>
+            <input type="number" class="sp-num" data-key="${k}" value="${v}" min="${spec.min}" max="${spec.max}">
+            <button class="sp-step" data-key="${k}" data-step="1">+</button>
+            ${spec.unit ? `<span class="sp-unit">${escapeHtml(spec.unit)}</span>` : ''}
+        </div>`;
+    }
+    const range = spec.type === 'int' ? ` · Range ${spec.min}–${spec.max}` : '';
+    const isDefault = v === spec.default;
+    return `<div class="sp-field ${spec.key in settingsPending ? 'changed' : ''}" data-field="${k}">
+        <div class="sp-field-info">
+            <div class="sp-label">${escapeHtml(spec.label)}</div>
+            <div class="sp-help">${escapeHtml(spec.help || '')}</div>
+            <div class="sp-default">Default: ${escapeHtml(formatSettingValue(spec, spec.default))}${range}
+                ${isDefault ? '' : `· <button class="sp-link" data-reset="${k}">Reset</button>`}</div>
+            ${settingsErrors[spec.key] ? `<div class="sp-error">${escapeHtml(settingsErrors[spec.key])}</div>` : ''}
+        </div>
+        <div class="sp-field-control">${control}</div>
+    </div>`;
+}
+
+function renderSettingsSection() {
+    const main = document.getElementById('sp-main');
+    const section = settingsAdmin.sections.find(s => s.id === settingsSection);
+    const fields = settingsAdmin.schema.filter(s => s.section === settingsSection);
+    let html = `<h2 class="sp-section-title">${escapeHtml(section.title)}</h2>`;
+    if (fields.length) html += `<div class="sp-card">${fields.map(fieldHtml).join('')}</div>`;
+
+    if (settingsSection === 'leaderboard') {
+        html += `<div class="sp-card sp-danger">
+            <div class="sp-field"><div class="sp-field-info">
+                <div class="sp-label">Reset all scores</div>
+                <div class="sp-help">Permanently deletes every score on the leaderboard.</div>
+            </div><div class="sp-field-control">
+                <button class="sp-btn sp-btn-danger" data-act="reset-scores">Reset All Scores</button>
+            </div></div></div>`;
+    }
+    if (settingsSection === 'system') html += systemSectionHtml();
+    main.innerHTML = html;
+    main.scrollTop = 0;
+
+    if (settingsSection === 'system') {
+        const slot = document.getElementById('sp-log-slot');
+        const log = document.getElementById('admin-log-console');
+        if (slot && log) { slot.appendChild(log); log.scrollTop = log.scrollHeight; }
+        loadSigninList();
+    }
+}
+
+function systemSectionHtml() {
+    const latest = kioskChangelog[0];
+    const updated = settingsAdmin.updated_at ? formatSigninTime(settingsAdmin.updated_at) : 'never (all defaults)';
+    const history = kioskChangelog.map(item => `
+        <div class="changelog-item">
+            <div class="changelog-header">
+                <span class="changelog-ver">v${escapeHtml(item.version)}</span>
+                <span class="changelog-date">${escapeHtml(item.date)}</span>
+            </div>
+            <div class="changelog-desc">${escapeHtml(item.desc)}</div>
+        </div>`).join('');
+    return `
+        <div class="sp-card">
+            <div class="sp-field"><div class="sp-field-info">
+                <div class="sp-label">Settings code</div>
+                <div class="sp-help">The button sequence for this page. Letters A, B, X and Y only, 4 to 8 presses.</div>
+                <div id="sp-code-msg" class="sp-code-msg"></div>
+            </div><div class="sp-field-control sp-code-form">
+                <input type="password" id="sp-code-new" class="sp-text sp-code-input" placeholder="New code" maxlength="8" autocomplete="off">
+                <input type="password" id="sp-code-repeat" class="sp-text sp-code-input" placeholder="Repeat" maxlength="8" autocomplete="off">
+                <button class="sp-btn" data-act="change-code">Change code</button>
+            </div></div>
+        </div>
+
+        <div class="sp-card">
+            <div class="sp-card-head">
+                <div class="sp-label">Sign-in attempts</div>
+                <button class="sp-link" data-act="refresh-signins">Refresh</button>
+            </div>
+            <div id="sp-signins" class="sp-signins">Loading…</div>
+        </div>
+
+        <div class="sp-card">
+            <div class="sp-field"><div class="sp-field-info">
+                <div class="sp-label">Update &amp; reboot</div>
+                <div class="sp-help">Downloads the latest version from GitHub and restarts the kiosk. Needs a network connection.</div>
+            </div><div class="sp-field-control">
+                <button class="sp-btn" data-act="update">Update &amp; Reboot</button>
+            </div></div>
+        </div>
+
+        <div class="sp-card">
+            <div class="sp-label">System logs</div>
+            <div id="sp-log-slot" class="sp-log-slot"></div>
+        </div>
+
+        <div class="sp-card">
+            <div class="sp-label">About</div>
+            <div class="sp-help">Version ${latest ? 'v' + escapeHtml(latest.version) : 'unknown'}
+                · Settings saved ${escapeHtml(updated)} (revision ${settingsAdmin.version || 0})</div>
+            <div class="sp-label sp-sub">Version history</div>
+            <div class="changelog-list sp-changelog">${history}</div>
+        </div>`;
+}
+
+// SQLite stores UTC as "YYYY-MM-DD HH:MM:SS"; settings.json uses ISO
+function formatSigninTime(at) {
+    let s = String(at);
+    if (/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(s)) s = s.replace(' ', 'T') + 'Z';
+    const d = new Date(s);
+    if (isNaN(d)) return at;
+    return d.toLocaleString('en-CA', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+async function loadSigninList() {
+    const box = document.getElementById('sp-signins');
+    if (!box) return;
+    const r = await adminFetch('/api/settings/signins?limit=100');
+    if (!r.ok) { box.textContent = 'Could not load sign-in attempts.'; return; }
+    settingsSigninView = r.data;
+    const d = r.data;
+    const rows = (d.recent || []).map(a => `<tr class="${a.success ? 'ok' : 'bad'}">
+        <td>${escapeHtml(formatSigninTime(a.at))}</td>
+        <td>${a.success ? '✓ Signed in' : '✗ Wrong code'}</td>
+        <td>${escapeHtml(a.method || 'unknown')}</td></tr>`).join('');
+    box.innerHTML = `
+        <div class="sp-signin-stats">
+            <div><span class="sp-stat">${d.failed_total}</span> wrong codes in total</div>
+            <div><span class="sp-stat">${d.failed_since_last}</span> since the previous sign-in</div>
+        </div>
+        ${rows ? `<table class="sp-table"><thead><tr><th>When</th><th>Result</th><th>Entered with</th></tr></thead>
+        <tbody>${rows}</tbody></table>` : '<div class="sp-help">No attempts yet.</div>'}`;
+}
+
+async function saveSettings() {
+    if (!Object.keys(settingsPending).length) return;
+    const btn = document.getElementById('sp-save');
+    btn.disabled = true;
+    const r = await adminFetch('/api/settings', { method: 'PUT', body: JSON.stringify({ changes: settingsPending }) });
+    btn.disabled = false;
+    if (r.ok) {
+        const prev = { ...kioskSettings };
+        settingsAdmin.values = r.data.values;
+        settingsAdmin.version = r.data.version;
+        settingsAdmin.updated_at = r.data.updated_at;
+        kioskSettings = r.data.values;
+        settingsPending = {};
+        settingsErrors = {};
+        applyKioskSettings(prev);
+        renderSaveBar();
+        renderSettingsSection();
+        settingsToast('Saved');
+    } else if (r.data && r.data.errors) {
+        settingsErrors = r.data.errors;
+        // Show the first section that has a problem
+        const first = Object.keys(settingsErrors)[0];
+        if (first) settingsSection = first.split('.')[0];
+        renderSettingsNav();
+        renderSettingsSection();
+        settingsToast('Not saved - check the highlighted settings', true);
+    } else if (r.status !== 401) {
+        settingsToast('Could not save', true);
+    }
+}
+
+function discardSettings() {
+    settingsPending = {};
+    settingsErrors = {};
+    renderSaveBar();
+    renderSettingsSection();
+}
+
+let settingsToastTimer = null;
+function settingsToast(text, isError) {
+    const t = document.getElementById('sp-toast');
+    t.textContent = text;
+    t.className = 'sp-toast show' + (isError ? ' error' : '');
+    clearTimeout(settingsToastTimer);
+    settingsToastTimer = setTimeout(() => { t.className = 'sp-toast'; }, 2500);
+}
+
+async function changeSettingsCode() {
+    const a = document.getElementById('sp-code-new').value.trim().toUpperCase();
+    const b = document.getElementById('sp-code-repeat').value.trim().toUpperCase();
+    const msg = document.getElementById('sp-code-msg');
+    const say = (text, bad) => { msg.textContent = text; msg.className = 'sp-code-msg ' + (bad ? 'bad' : 'good'); };
+    if (!/^[ABXY]{4,8}$/.test(a)) return say('Use 4 to 8 of the letters A, B, X, Y.', true);
+    if (a !== b) return say('The two entries don\'t match.', true);
+    const r = await adminFetch('/api/settings/code', { method: 'POST', body: JSON.stringify({ new_code: a }) });
+    if (r.ok) {
+        document.getElementById('sp-code-new').value = '';
+        document.getElementById('sp-code-repeat').value = '';
+        say('Code changed. Use the new code next time.', false);
+    } else if (r.status !== 401) {
+        say((r.data && r.data.error) || 'Could not change the code.', true);
+    }
+}
+
+async function settingsTriggerUpdate(btn) {
+    if (!confirm('This will update from GitHub and reboot the device. Continue?')) return;
+    btn.disabled = true;
+    btn.textContent = 'Updating…';
+    const r = await adminFetch('/api/system/update', { method: 'POST' });
+    if (r.ok && r.data.success) {
+        btn.textContent = 'Rebooting…';
+        settingsToast('Rebooting - the kiosk will be back in about 30 seconds');
+    } else if (r.status !== 401) {
+        btn.disabled = false;
+        btn.textContent = 'Update & Reboot';
+        settingsToast((r.data && r.data.error) || 'Update not available on this device', true);
+    }
+}
+
+async function settingsResetScores() {
+    if (!confirm('⚠️ This permanently deletes ALL leaderboard scores. Are you sure?')) return;
+    const r = await adminFetch('/api/leaderboard/nuke', { method: 'POST' });
+    if (r.ok && r.data.success) {
+        settingsToast('All scores have been reset');
+        if (typeof loadQuizLeaderboard === 'function') loadQuizLeaderboard();
+    } else if (r.status !== 401) {
+        settingsToast((r.data && r.data.error) || 'Could not reset scores', true);
+    }
+}
+
+function buildSettingsPage() {
+    const el = document.createElement('div');
+    el.id = 'settings-page';
+    el.className = 'settings-page hidden';
+    el.innerHTML = `
+        <header class="sp-header">
+            <h1>⚙️ Settings</h1>
+            <button class="sp-btn" data-act="close">Close</button>
+        </header>
+        <div id="sp-banner" class="sp-banner hidden"></div>
+        <div class="sp-body">
+            <nav id="sp-nav" class="sp-nav"></nav>
+            <main id="sp-main" class="sp-main"></main>
+        </div>
+        <footer id="sp-savebar" class="sp-savebar hidden">
+            <span id="sp-savebar-text"></span>
+            <button class="sp-btn" data-act="discard">Discard</button>
+            <button id="sp-save" class="sp-btn sp-btn-primary" data-act="save">Save</button>
+        </footer>
+        <div id="sp-toast" class="sp-toast"></div>`;
+
+    el.addEventListener('click', (e) => {
+        const t = e.target.closest('button');
+        if (!t) return;
+        if (t.dataset.section || t.dataset.goto) {
+            settingsSection = t.dataset.section || t.dataset.goto;
+            renderSettingsNav();
+            renderSettingsSection();
+        } else if (t.dataset.step) {
+            const spec = settingsAdmin.schema.find(s => s.key === t.dataset.key);
+            const v = Math.max(spec.min, Math.min(spec.max, Number(settingValue(spec.key)) + Number(t.dataset.step)));
+            setPending(spec.key, v);
+            refreshField(spec);
+        } else if (t.dataset.reset) {
+            const spec = settingsAdmin.schema.find(s => s.key === t.dataset.reset);
+            setPending(spec.key, spec.default);
+            refreshField(spec);
+        } else {
+            const act = t.dataset.act;
+            if (act === 'close') requestCloseSettings();
+            else if (act === 'save') saveSettings();
+            else if (act === 'discard') discardSettings();
+            else if (act === 'change-code') changeSettingsCode();
+            else if (act === 'refresh-signins') loadSigninList();
+            else if (act === 'update') settingsTriggerUpdate(t);
+            else if (act === 'reset-scores') settingsResetScores();
+        }
+    });
+
+    // Typing in fields
+    el.addEventListener('input', (e) => {
+        const key = e.target.dataset.key;
+        if (!key) return;
+        const spec = settingsAdmin.schema.find(s => s.key === key);
+        if (spec.type === 'bool') {
+            setPending(key, e.target.checked);
+            refreshField(spec);
+        } else if (spec.type === 'text') {
+            setPending(key, e.target.value);
+            markFieldChanged(spec);
+        } else {
+            const n = parseInt(e.target.value, 10);
+            if (!isNaN(n)) { setPending(key, n); markFieldChanged(spec); }
+        }
+    });
+    // Numbers: keep inside the range once the field is left
+    el.addEventListener('change', (e) => {
+        const key = e.target.dataset.key;
+        if (!key || e.target.type !== 'number') return;
+        const spec = settingsAdmin.schema.find(s => s.key === key);
+        let n = parseInt(e.target.value, 10);
+        if (isNaN(n)) n = settingValue(key);
+        n = Math.max(spec.min, Math.min(spec.max, n));
+        setPending(key, n);
+        refreshField(spec);
+    });
+    document.body.appendChild(el);
+}
+
+// Redraw one field (keeps the rest of the page, and focus elsewhere, as it is)
+function refreshField(spec) {
+    const old = document.querySelector(`#sp-main [data-field="${CSS.escape(spec.key)}"]`);
+    if (!old) return;
+    const tmp = document.createElement('div');
+    tmp.innerHTML = fieldHtml(spec);
+    old.replaceWith(tmp.firstElementChild);
+}
+
+// While typing: only update the "changed" marker and Reset link, not the input itself
+function markFieldChanged(spec) {
+    const field = document.querySelector(`#sp-main [data-field="${CSS.escape(spec.key)}"]`);
+    if (field) field.classList.toggle('changed', spec.key in settingsPending);
+}
+
+// ===========================================
+// Controller + keyboard input
+// ===========================================
+function settingsHandleRawButton(d) {
+    if (settingsState !== 'code') return;
+    const letter = CODE_SCANCODES[d.scancode];
+    if (letter) codeAdd(letter, 'controller');
+    else if (CODE_START.includes(d.scancode)) codeSubmit('controller');
+    else if (CODE_SELECT.includes(d.scancode)) codeClearOrCancel();
+}
+
+// Capture phase on window: while settings are up, keys don't reach the page underneath
+// (typing into the settings fields still works - only the page's own key handlers are skipped)
+window.addEventListener('keydown', (e) => {
+    if (settingsState === 'closed') {
+        if (e.ctrlKey && e.shiftKey && (e.key === 'S' || e.key === 's')) {
+            e.preventDefault();
+            e.stopPropagation();
+            openSettingsEntry('keyboard');
+        }
+        return;
+    }
+    e.stopPropagation();
+
+    if (settingsState === 'code') {
+        const k = e.key;
+        if (/^[abxyABXY]$/.test(k)) { codeAdd(k.toUpperCase(), 'keyboard'); e.preventDefault(); }
+        else if (k === 'Enter') { codeSubmit('keyboard'); e.preventDefault(); }
+        else if (k === 'Backspace') { codeBackspace(); e.preventDefault(); }
+        else if (k === 'Escape') { closeSettings(); e.preventDefault(); }
+        return;
+    }
+    // Settings page
+    if (e.key === 'Escape') { requestCloseSettings(); e.preventDefault(); }
+    else if (e.key === 's' && e.ctrlKey) { saveSettings(); e.preventDefault(); }
+}, true);
+
+// ===========================================
+// Start-up
+// ===========================================
+document.addEventListener('DOMContentLoaded', () => {
+    buildCodeOverlay();
+    buildSettingsPage();
+    loadKioskSettings();
+    loadKioskChangelog();
+
+    if (typeof socket !== 'undefined') {
+        socket.on('settings_combo', () => openSettingsEntry('controller'));
+        socket.on('raw_evdev_button', settingsHandleRawButton);
+        socket.on('settings_changed', (doc) => {
+            if (!doc || !doc.values) return;
+            const prev = { ...kioskSettings };
+            kioskSettings = doc.values;
+            kioskSettingsLoaded = true;
+            applyKioskSettings(prev);
+        });
+        // The Pi restarted (e.g. after an update): pick up its current settings
+        socket.on('connect', () => { if (kioskSettingsLoaded) loadKioskSettings(); });
+    }
+});
