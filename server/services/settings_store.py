@@ -188,7 +188,7 @@ def public_doc():
 
 
 # Kept in step with server/services/question_sets.py (not imported here to avoid an import loop)
-QUESTION_SET_IDS = ('website', 'test', 'original', 'stick')
+QUESTION_SET_IDS = ('website', 'test', 'original', 'backup', 'stick')
 
 
 def _clean_tag_filter(value):

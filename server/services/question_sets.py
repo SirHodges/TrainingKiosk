@@ -4,6 +4,7 @@ Question sets: several question files on the kiosk, one of them in use.
   website   Website (OPSTraining.ca)  data/question_sets/website.json  filled by Sync now only
   test      Test questions            data/questions.json              easy trivia for trying the system
   original  Original bank (Oct 2026)  data/questions_real.json         the 498-question bank from before the website
+  backup    Website backup (27 Nov)   data/question_sets/backup.json   sorted from the website's 27 Nov backup
   stick     Memory stick              data/question_sets/stick.json    the last questions.json loaded from a stick
 
 Settings > Quiz Challenge > Question set picks the one in use. Switching runs the
@@ -31,6 +32,8 @@ SETS = [
      'about': 'Easy trivia for trying out the kiosk.'},
     {'id': 'original', 'name': 'Original bank (Oct 2026)', 'file': DATA_DIR / 'questions_real.json',
      'about': 'The 498 questions the kiosk used before the website (no tags).'},
+    {'id': 'backup', 'name': 'Website backup (27 Nov)', 'file': SETS_DIR / 'backup.json',
+     'about': 'Sorted from the website backup: approved questions plus unflagged drafts (website wording and tags).'},
     {'id': 'stick', 'name': 'Memory stick', 'file': SETS_DIR / 'stick.json',
      'about': 'The last questions.json loaded from a memory stick.'},
 ]
