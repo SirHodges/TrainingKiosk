@@ -67,6 +67,16 @@ function idleShowToast(secondsLeft) {
         idleToastEl.id = 'idle-toast';
         document.body.appendChild(idleToastEl);
     }
+    // Centre over the main content column (right of the sidebar), not the whole screen.
+    // Asteroids fills the screen, so there it stays centred on the screen.
+    const main = document.querySelector('.main-content');
+    const gameOpen = typeof asteroidsIsOpen === 'function' && asteroidsIsOpen();
+    if (main && main.offsetParent !== null && !gameOpen) {
+        const r = main.getBoundingClientRect();
+        idleToastEl.style.left = Math.round(r.left + r.width / 2) + 'px';
+    } else {
+        idleToastEl.style.left = '50%';
+    }
     idleToastEl.innerHTML =
         `Returning to the home screen in <strong>${secondsLeft}s</strong>` +
         `<span class="idle-toast-sub">Move the mouse or press any button to stay` +
