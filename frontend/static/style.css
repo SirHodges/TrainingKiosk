@@ -3687,3 +3687,29 @@ body.at-home .app-body { display: none; }
 #quiz-2p-scoreline .sl-p1 { color: #2196F3; }
 #quiz-2p-scoreline .sl-p2 { color: #F44336; }
 #quiz-2p-scoreline .sl-dash { color: var(--text-muted); }
+
+/* ========================================
+   Leaderboard name entry - controller highlight
+   ======================================== */
+
+.name-entry-gp-hint {
+    margin-top: 2px;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+}
+
+#quiz-name-entry .gp-focus {
+    position: relative;
+    z-index: 1;
+    border-color: #fbbf24 !important;
+    background: var(--bg-hover);
+    box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.45), 0 0 14px rgba(251, 191, 36, 0.5);
+    transform: translateY(-2px) scale(1.08);
+}
+
+#quiz-name-entry .key-backspace.gp-focus { background: rgba(239, 68, 68, 0.4); }
+
+#quiz-name-entry .gp-pressed {
+    background: var(--accent-primary) !important;
+    transform: translateY(1px) scale(1.02);
+}

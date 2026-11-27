@@ -222,6 +222,9 @@ socket.on('gamepad_start_up', function () {
 socket.on('gamepad_dpad', function (data) {
     if (typeof kioskGamepadIntercept === 'function' && kioskGamepadIntercept('dpad', data)) return;
 
+    // Leaderboard name entry: d-pad moves around the on-screen keyboard (see nameentry.js)
+    if (typeof nameEntryHandleDpad === 'function' && nameEntryHandleDpad(data.direction)) return;
+
     // Home screen: left/right moves between the two cards
     if (typeof homeHandleDpad === 'function' && homeHandleDpad(data.direction)) return;
 

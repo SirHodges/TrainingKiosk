@@ -1108,6 +1108,8 @@ function endQuiz() {
     if (playAgainBtn) {
         const baseText = playAgainBtn.textContent;
         const thisTimer = setInterval(() => {
+            // Paused while someone is typing a leaderboard name (the idle timeout still applies)
+            if (!quizElements.nameEntry.classList.contains('hidden')) return;
             autoReturnSeconds--;
             if (autoReturnSeconds <= 0) {
                 clearInterval(thisTimer);

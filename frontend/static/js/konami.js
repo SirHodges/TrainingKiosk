@@ -14,6 +14,7 @@ function konamiAllowed() {
     if (typeof asteroidsIsOpen === 'function' && asteroidsIsOpen()) return false;
     if (typeof calibrationMode !== 'undefined' && calibrationMode) return false;
     if (currentAppMode === 'quiz' && quizIsGameActive) return false;
+    if (typeof nameEntryIsOpen === 'function' && nameEntryIsOpen()) return false;   // arrows/B/A type a name there
     return true;
 }
 

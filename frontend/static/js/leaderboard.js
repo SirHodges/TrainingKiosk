@@ -14,6 +14,7 @@ async function checkQuizTopScore() {
             quizElements.nameEntry.classList.remove('hidden');
             quizElements.playerName.value = '';
             quizElements.playerName.focus();
+            if (typeof nameEntryReset === 'function') nameEntryReset();   // controller highlight starts fresh
             // Load leaderboard with placeholder for user's score
             loadQuizEndLeaderboardWithPlaceholder();
         } else {

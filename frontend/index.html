@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SkillPlayer - Video Learning</title>
-    <link rel="stylesheet" href="/static/style.css?v=20261126f">
+    <link rel="stylesheet" href="/static/style.css?v=20261127a">
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
     <script>
     // Temporary: capture all JS errors for debugging
@@ -437,6 +437,7 @@
                                                 d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" />
                                         </svg></h2>
                                     <p>Click letters to enter your name (10 characters max):</p>
+                                    <p class="name-entry-gp-hint">Controller: D-pad to move &middot; A types &middot; B deletes &middot; START submits</p>
                                     <input type="text" id="quiz-player-name" maxlength="10" placeholder="NAME"
                                         autocomplete="off" readonly>
 
@@ -661,15 +662,16 @@
                 <!-- Module scripts (load order matters — dependencies first) -->
                 <script src="/static/js/audio.js"></script>
                 <script src="/static/js/media.js"></script>
-                <script src="/static/js/quiz.js?v=20261126g"></script>
-                <script src="/static/js/leaderboard.js"></script>
+                <script src="/static/js/quiz.js?v=20261127a"></script>
+                <script src="/static/js/leaderboard.js?v=20261127a"></script>
                 <script src="/static/js/admin.js?v=20261126f"></script>
-                <script src="/static/js/gamepad.js?v=20261126g"></script>
+                <script src="/static/js/gamepad.js?v=20261127a"></script>
                 <script src="/static/js/app.js?v=20261126c"></script>
                 <script src="/static/js/home.js?v=20261126d"></script>
                 <script src="/static/js/idle.js?v=20261126h"></script>
-                <script src="/static/js/konami.js?v=20261126e"></script>
+                <script src="/static/js/konami.js?v=20261127a"></script>
                 <script src="/static/js/asteroids.js?v=20261126h"></script>
+                <script src="/static/js/nameentry.js?v=20261127a"></script>
         </div> <!-- end app-body -->
     </div> <!-- end app-container -->
 </body>
