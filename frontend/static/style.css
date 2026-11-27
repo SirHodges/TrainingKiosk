@@ -3348,6 +3348,8 @@ body.at-home .app-body { display: none; }
 .sp-field.changed { box-shadow: inset 3px 0 0 #fbbf24; padding-left: 12px; margin-left: -12px; }
 .sp-field-info { flex: 1; min-width: 0; }
 .sp-field-control { flex-shrink: 0; width: 270px; display: flex; justify-content: flex-start; }
+/* Action rows (System, Reset scores) have no default column: size to their buttons */
+.sp-field-control.sp-code-form, .sp-field-control:has(> .sp-btn) { width: auto; justify-content: flex-end; }
 .sp-label { font-weight: 600; font-size: 1.05rem; }
 .sp-label.sp-sub { margin-top: 16px; }
 .sp-help { color: var(--text-secondary); font-size: 0.9rem; margin-top: 3px; }
