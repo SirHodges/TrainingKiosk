@@ -180,7 +180,12 @@ function closeSettings() {
     settingsErrors = {};
     document.getElementById('settings-code').classList.add('hidden');
     document.getElementById('settings-page').classList.add('hidden');
-    // Put the log console back in its hidden holder so it keeps collecting
+    parkLogConsole();
+}
+
+// Put the log console back in its hidden holder so it keeps collecting
+// (and isn't thrown away when the System section is redrawn)
+function parkLogConsole() {
     const log = document.getElementById('admin-log-console');
     const holder = document.getElementById('settings-log-holder');
     if (log && holder && log.parentElement !== holder) holder.appendChild(log);
@@ -473,6 +478,7 @@ function renderSettingsSection() {
             </div></div></div>`;
     }
     if (settingsSection === 'system') html += systemSectionHtml();
+    parkLogConsole();
     main.innerHTML = html;
     main.scrollTop = 0;
 
