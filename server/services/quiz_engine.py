@@ -29,6 +29,8 @@ class QuizSession:
         self.questions = questions  # The subset of questions dealt for this game
         self.current_index = 0      # Which question the player is currently on
         self.players = {}           # player slot (1 or 2) -> OASIS number, if entered
+        from server.services.question_sets import active_set_id
+        self.question_set = active_set_id()   # recorded with every answer
         self.score = 0              # Player's current score
         self.stats = {
             'correct': 0,
@@ -87,7 +89,8 @@ def _rebuild_deck(db_conn) -> None:
     ).fetchall()
     
     # Settings > Quiz Challenge > Questions to use (nothing ticked = every question)
-    groups = tag_filter_groups(settings_store.get('quiz.tag_filter'))
+    from server.services.question_sets import active_set_id
+    groups = tag_filter_groups((settings_store.get('quiz.tag_filter') or {}).get(active_set_id(), []))
     tags = question_tags(db_conn) if groups else {}
 
     deck = []

@@ -17,7 +17,7 @@ import hashlib
 import json
 import re
 
-from server.config import current_questions_file
+from server.services.question_sets import active_file as current_questions_file
 
 # Fields we understand. Anything else in a question is kept in 'extra'.
 KNOWN_FIELDS = {

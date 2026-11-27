@@ -20,15 +20,7 @@ else:
 # Set up paths to important directories and files
 DATA_DIR = BASE_DIR / "data"
 DATABASE_PATH = DATA_DIR / "trainingkiosk.db"
-QUESTIONS_FILE = DATA_DIR / "questions.json"            # starter questions that come with the code
-# Questions from the question bank website or a memory stick. Not tracked by git, so
-# Update & Reboot (git reset --hard) never puts the starter file back over them.
-SYNCED_QUESTIONS_FILE = DATA_DIR / "questions_synced.json"
-
-
-def current_questions_file() -> Path:
-    """The synced questions once there are any, otherwise the starter file."""
-    return SYNCED_QUESTIONS_FILE if SYNCED_QUESTIONS_FILE.exists() else QUESTIONS_FILE
+QUESTIONS_FILE = DATA_DIR / "questions.json"   # the Test questions set (see server/services/question_sets.py)
 
 # Resolve the content directory where videos and PDFs are stored
 def get_content_dir() -> Path:

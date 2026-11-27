@@ -138,12 +138,12 @@ def submit_answer():
             INSERT INTO answer_log
             (question_id, question_version, answer_selected, answer_text, answer_source_index,
              presented_order, correct, time_to_answer_ms, streak_count, session_id,
-             game_module, player_slot, player_oasis)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+             game_module, player_slot, player_oasis, question_set)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ''', (
             q['id'], q.get('version'), answer_index, answer_text, source_index,
             json.dumps(q.get('presented_order')), is_correct, time_ms, streak, session_id,
-            GAME_MODULE, slot, session.players.get(slot),
+            GAME_MODULE, slot, session.players.get(slot), session.question_set,
         ))
         db.commit()
 
@@ -185,11 +185,11 @@ def skip_question():
         db.execute('''
             INSERT INTO answer_log
             (question_id, question_version, presented_order, skipped, time_to_answer_ms,
-             session_id, game_module, player_slot, player_oasis)
-            VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?)
+             session_id, game_module, player_slot, player_oasis, question_set)
+            VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?, ?)
         ''', (
             q['id'], q.get('version'), json.dumps(q.get('presented_order')), time_ms,
-            session_id, GAME_MODULE, slot, session.players.get(slot),
+            session_id, GAME_MODULE, slot, session.players.get(slot), session.question_set,
         ))
         db.commit()
 

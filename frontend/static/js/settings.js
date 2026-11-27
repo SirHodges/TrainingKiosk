@@ -31,7 +31,8 @@ const SETTINGS_DEFAULTS = {
     'leaderboard.expiry_days': 14,
     'skillplayer.new_badge_days': 14,
     'skillplayer.default_category': 'Skills',
-    'quiz.tag_filter': [],
+    'quiz.question_set': 'test',
+    'quiz.tag_filter': {},
     'sync.site_url': 'https://opstraining.ca',
     'sync.kiosk_name': 'HQ Kiosk',
     'sync.upload_results': true,
@@ -398,11 +399,15 @@ function settingValue(key) {
     return (key in settingsPending) ? settingsPending[key] : settingsAdmin.values[key];
 }
 
-const sameValue = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const stableJson = v => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x))
+    ? Object.keys(x).sort().reduce((o, key) => { o[key] = x[key]; return o; }, {}) : x);
+const sameValue = (a, b) => stableJson(a) === stableJson(b);
+const setName = id => ((settingsAdmin && settingsAdmin.question_sets || []).find(s => s.id === id) || { name: id }).name;
 
 function formatSettingValue(spec, v) {
     if (spec.type === 'bool') return v ? 'On' : 'Off';
-    if (spec.type === 'tags') return v && v.length ? v.join(', ') : 'All questions';
+    if (spec.type === 'tagmap') return 'All questions';
+    if (spec.type === 'set') return setName(v);
     if (spec.type === 'url' || spec.type === 'branch') return `${v}`;
     if (spec.type === 'text') return `"${v}"`;
     return spec.unit ? `${v} ${spec.unit}` : `${v}`;
@@ -448,6 +453,11 @@ function fieldHtml(spec) {
     } else if (spec.type === 'text' || spec.type === 'url' || spec.type === 'branch') {
         control = `<input type="text" class="sp-text" data-key="${k}" value="${escapeHtml(v)}"
             ${spec.max_length ? `maxlength="${spec.max_length}"` : ''}>`;
+    } else if (spec.type === 'set') {
+        const sets = settingsAdmin.question_sets || [];
+        control = `<select class="sp-select" data-key="${k}">${sets.map(qs => `<option value="${escapeHtml(qs.id)}"
+            ${qs.id === v ? 'selected' : ''} ${!qs.count && qs.id !== v ? 'disabled' : ''}>${escapeHtml(qs.name)} (${qs.count
+            ? qs.count + ' questions' : 'empty'})</option>`).join('')}</select>`;
     } else {
         control = `<div class="sp-stepper">
             <button class="sp-step" data-key="${k}" data-step="-1">−</button>
@@ -456,7 +466,8 @@ function fieldHtml(spec) {
             ${spec.unit ? `<span class="sp-unit">${escapeHtml(spec.unit)}</span>` : ''}
         </div>`;
     }
-    const range = spec.type === 'int' ? `Range ${spec.min}–${spec.max}${spec.unit ? ' ' + escapeHtml(spec.unit) : ''}` : '';
+    const range = spec.type === 'int' ? `Range ${spec.min}–${spec.max}${spec.unit ? ' ' + escapeHtml(spec.unit) : ''}`
+        : spec.type === 'set' ? escapeHtml(((settingsAdmin.question_sets || []).find(qs => qs.id === v) || {}).about || '') : '';
     const isDefault = sameValue(v, spec.default);
     return `<div class="sp-field ${spec.key in settingsPending ? 'changed' : ''}" data-field="${k}">
         <div class="sp-field-info">
@@ -477,8 +488,8 @@ function fieldHtml(spec) {
 function renderSettingsSection() {
     const main = document.getElementById('sp-main');
     const section = settingsAdmin.sections.find(s => s.id === settingsSection);
-    const fields = settingsAdmin.schema.filter(s => s.section === settingsSection && s.type !== 'tags');
-    const tagSpecs = settingsAdmin.schema.filter(s => s.section === settingsSection && s.type === 'tags');
+    const fields = settingsAdmin.schema.filter(s => s.section === settingsSection && s.type !== 'tagmap');
+    const tagSpecs = settingsAdmin.schema.filter(s => s.section === settingsSection && s.type === 'tagmap');
     let html = `<h2 class="sp-section-title">${escapeHtml(section.title)}</h2>`;
     if (fields.length) html += `<div class="sp-card">${fields.map(fieldHtml).join('')}</div>`;
 
@@ -498,7 +509,7 @@ function renderSettingsSection() {
     main.innerHTML = html;
     main.scrollTop = 0;
 
-    if (tagSpecs.length && !settingsQuestionTags) loadQuestionTags();
+    if (tagSpecs.length) loadQuestionTags(settingValue('quiz.question_set'));
     if (settingsSection === 'system') {
         const slot = document.getElementById('sp-log-slot');
         const log = document.getElementById('admin-log-console');
@@ -730,7 +741,8 @@ function buildSettingsPage() {
             else if (act === 'save-key') saveSyncKey();
             else if (act === 'sync') runSync(false);
             else if (act === 'stick') runStickLoad(false);
-            else if (act === 'tags-clear') { setPending('quiz.tag_filter', []); refreshTagCard(); }
+            else if (act === 'tags-clear') { setTagsForSet([]); refreshTagCard(); }
+            else if (act === 'use-set') { useQuestionSet(t.dataset.set); }
         }
     });
 
@@ -738,9 +750,9 @@ function buildSettingsPage() {
     el.addEventListener('change', (e) => {
         const tag = e.target.dataset && e.target.dataset.tag;
         if (!tag) return;
-        const cur = new Set(settingValue('quiz.tag_filter') || []);
+        const cur = new Set(tagsForSet());
         if (e.target.checked) cur.add(tag); else cur.delete(tag);
-        setPending('quiz.tag_filter', [...cur].sort());
+        setTagsForSet([...cur].sort());
         refreshTagCard();
     });
 
@@ -752,8 +764,13 @@ function buildSettingsPage() {
         if (spec.type === 'bool') {
             setPending(key, e.target.checked);
             refreshField(spec);
-        } else if (spec.type === 'tags') {
+        } else if (spec.type === 'tagmap') {
             return;   // handled by the tag picker
+        } else if (spec.type === 'set') {
+            setPending(key, e.target.value);
+            refreshField(spec);
+            refreshTagCard();
+            loadQuestionTags(e.target.value);
         } else if (spec.type === 'text' || spec.type === 'url' || spec.type === 'branch') {
             setPending(key, e.target.value);
             markFieldChanged(spec);
@@ -794,13 +811,32 @@ function markFieldChanged(spec) {
 // ===========================================
 // Quiz question filter (tag picker)
 // ===========================================
-let settingsQuestionTags = null;   // [{ type: [values] }] for every active question
+let settingsQuestionTags = {};   // set id -> [{ type: [values] }] for each playable question in that set
 const TAG_TYPE_ORDER = ['scope', 'topic', 'difficulty', 'source'];
 
-async function loadQuestionTags() {
-    const r = await adminFetch('/api/settings/question-tags');
-    settingsQuestionTags = r.ok ? (r.data.questions || []) : [];
+async function loadQuestionTags(setId) {
+    if (settingsQuestionTags[setId]) { refreshTagCard(); return; }
+    const r = await adminFetch('/api/settings/question-tags?set=' + encodeURIComponent(setId));
+    settingsQuestionTags[setId] = r.ok ? (r.data.questions || []) : [];
     refreshTagCard();
+}
+
+// The tag filter is kept per question set: { website: [...], test: [...] }
+function tagsForSet(setId) {
+    setId = setId || settingValue('quiz.question_set');
+    return ((settingValue('quiz.tag_filter') || {})[setId]) || [];
+}
+function setTagsForSet(list) {
+    const setId = settingValue('quiz.question_set');
+    const map = Object.assign({}, settingValue('quiz.tag_filter') || {});
+    if (list.length) map[setId] = list; else delete map[setId];
+    setPending('quiz.tag_filter', map);
+}
+
+// "Use this set" buttons after a sync or a stick load: pick the set and save straight away
+async function useQuestionSet(setId) {
+    setPending('quiz.question_set', setId);
+    await saveSettings();
 }
 
 function filterGroups(list) {
@@ -821,9 +857,10 @@ function questionMatches(tags, groups) {
 }
 
 function tagPickerHtml(spec) {
-    const current = settingValue(spec.key) || [];
+    const setId = settingValue('quiz.question_set');
+    const current = tagsForSet(setId);
     const chosen = new Set(current);
-    const qs = settingsQuestionTags;
+    const qs = settingsQuestionTags[setId];
     let body;
     if (!qs) {
         body = '<div class="sp-help">Loading tags…</div>';
@@ -853,7 +890,7 @@ function tagPickerHtml(spec) {
             : '<div class="sp-help">The questions on the kiosk have no tags yet.</div>';
         const warn = matching < kioskSetting('quiz.questions_per_round')
             ? ` <span class="sp-warn">Fewer than a round's ${kioskSetting('quiz.questions_per_round')} questions: rounds will be short.</span>` : '';
-        body = `<div class="sp-tagsummary"><b>${matching}</b> of ${qs.length} questions will be used.${warn}
+        body = `<div class="sp-tagsummary"><b>${matching}</b> of ${qs.length} questions in <b>${escapeHtml(setName(setId))}</b> will be used.${warn}
             ${current.length ? '<button class="sp-link" data-act="tags-clear">Use every question</button>' : ''}</div>` + body;
     }
     return `<div class="sp-field sp-field-top ${spec.key in settingsPending ? 'changed' : ''}">
@@ -861,7 +898,7 @@ function tagPickerHtml(spec) {
             <div class="sp-label">${escapeHtml(spec.label)}</div>
             <div class="sp-help">${escapeHtml(spec.help || '')}</div>
         </div>
-        <div class="sp-default-col ${sameValue(current, spec.default) ? 'is-default' : ''}">
+        <div class="sp-default-col ${current.length ? '' : 'is-default'}">
             <div class="sp-default-label">Default</div>
             <div class="sp-default-value">All questions</div>
         </div>
@@ -889,7 +926,10 @@ function syncResultHtml(res) {
     const r = res.results || {};
     const sent = r.skipped ? 'answer totals not sent (turned off)'
         : `${r.answers_sent || 0} new answer${r.answers_sent === 1 ? '' : 's'} sent`;
-    return `<span class="sp-good">✓ ${escapeHtml(parts.join(', '))}; ${escapeHtml(sent)}.</span> <span class="sp-help">${escapeHtml(when)}</span>`;
+    const notInUse = settingValue('quiz.question_set') !== 'website'
+        ? `<div class="sp-default">Saved in the Website set. The quiz is using ${escapeHtml(setName(settingValue('quiz.question_set')))}.
+            <button class="sp-link" data-act="use-set" data-set="website">Use the Website set</button></div>` : '';
+    return `<span class="sp-good">✓ ${escapeHtml(parts.join(', '))}; ${escapeHtml(sent)}.</span> <span class="sp-help">${escapeHtml(when)}</span>${notInUse}`;
 }
 
 function syncSectionHtml() {
@@ -959,7 +999,8 @@ async function runSync(confirmed) {
     }
     if (r.data && r.data.sync) settingsAdmin.sync = r.data.sync;
     if (settingsSection === 'sync') renderSettingsSection();
-    settingsQuestionTags = null;   // questions may have changed
+    settingsQuestionTags = {};   // questions may have changed
+    if (r.data && r.data.question_sets) settingsAdmin.question_sets = r.data.question_sets;
     if (r.data && r.data.success) settingsToast('Sync done');
     else if (!(r.data && r.data.needs_confirm)) settingsToast('Sync failed', true);
 }
@@ -976,8 +1017,10 @@ async function runStickLoad(confirmed) {
         const q = r.data.questions || {};
         const parts = [`${q.active} questions`];
         ['added', 'updated', 'retired', 'reactivated'].forEach(k => { if (q[k]) parts.push(`${q[k]} ${k}`); });
-        if (info) info.innerHTML = `<span class="sp-good">✓ Loaded ${escapeHtml(r.data.file)}: ${escapeHtml(parts.join(', '))}</span>`;
-        settingsQuestionTags = null;
+        if (info) info.innerHTML = `<span class="sp-good">✓ Loaded ${escapeHtml(r.data.file)} into the Memory stick set: ${escapeHtml(parts.join(', '))}</span>`
+            + (settingValue('quiz.question_set') !== 'stick' ? ` <button class="sp-link" data-act="use-set" data-set="stick">Use the Memory stick set</button>` : '');
+        settingsQuestionTags = {};
+        if (r.data.question_sets) settingsAdmin.question_sets = r.data.question_sets;
         settingsToast('Questions loaded');
     } else {
         if (info) info.innerHTML = `<span class="sp-bad">✗ ${escapeHtml((r.data && r.data.error) || 'Could not load')}</span>`;

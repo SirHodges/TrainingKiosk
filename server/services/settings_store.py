@@ -100,11 +100,14 @@ SCHEMA = [
     _setting('skillplayer.default_category', 'text', 'Skills', 'Opens on category',
              'Folder name on the content stick to show first.', max_length=60),
 
-    # Quiz question filter (shown in the Quiz Challenge section)
-    _setting('quiz.tag_filter', 'tags', [], 'Questions to use',
-             'Leave everything unticked to use every question. Ticked tags of the same kind are either/or '
-             '(cardiac OR trauma); different kinds must all match (scope pcp AND topic cardiac). '
-             'A question tagged "all" counts for every choice of that kind.'),
+    # Which questions the quiz uses (shown in the Quiz Challenge section)
+    _setting('quiz.question_set', 'set', 'test', 'Question set',
+             'Which set of questions the quiz uses. Website is the live set (filled by Sync now, and the only '
+             'one whose answers are sent to the website); the others are for testing.'),
+    _setting('quiz.tag_filter', 'tagmap', {}, 'Questions to use',
+             'Leave everything unticked to use every question in the set. Ticked tags of the same kind are '
+             'either/or (cardiac OR trauma); different kinds must all match (scope pcp AND topic cardiac). '
+             'A question tagged "all" counts for every choice of that kind. Each set keeps its own choice.'),
 
     # Question bank website (OPSTraining.ca). The kiosk key itself is kept apart, in data/sync_key.json.
     _setting('sync.site_url', 'url', 'https://opstraining.ca', 'Question bank website',
@@ -184,6 +187,10 @@ def public_doc():
     return {'values': dict(doc['values']), 'version': doc['version'], 'updated_at': doc['updated_at']}
 
 
+# Kept in step with server/services/question_sets.py (not imported here to avoid an import loop)
+QUESTION_SET_IDS = ('website', 'test', 'original', 'stick')
+
+
 def _clean_tag_filter(value):
     """A list of 'type:value' tags, lower case, no repeats."""
     if not isinstance(value, list):
@@ -222,8 +229,20 @@ def validate(changes, base=None):
                 if not isinstance(value, bool):
                     raise ValueError('Must be on or off')
                 v = value
-            elif t == 'tags':
-                v = _clean_tag_filter(value)
+            elif t == 'tagmap':
+                if not isinstance(value, dict):
+                    raise ValueError('Must be tags per question set')
+                v = {}
+                for set_id, tags in value.items():
+                    if set_id not in QUESTION_SET_IDS:
+                        raise ValueError(f'Unknown question set: {set_id}')
+                    tags = _clean_tag_filter(tags)
+                    if tags:
+                        v[set_id] = tags
+            elif t == 'set':
+                v = str(value)
+                if v not in QUESTION_SET_IDS:
+                    raise ValueError('Unknown question set')
             else:  # text, url, branch
                 v = str(value).strip()
                 if not v:

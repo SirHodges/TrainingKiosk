@@ -4,14 +4,13 @@ Sync with the question bank website (OPSTraining.ca, /api/kiosk-feed).
 The kiosk is offline most of the time. When it has internet (a phone hotspot
 while someone works on it), an admin presses Settings > Question Bank > Sync now:
 
-  1. Download: GET /api/kiosk-feed/export -> the approved questions, in the
-     same format as data/questions.json. The current file is kept as
-     data/questions.backup.json, the new one is saved as data/questions_synced.json
-     (used from then on instead of the starter data/questions.json), and the normal
-     question sync runs (added / updated / retired / reactivated).
-  2. Upload (if "Send answer totals" is on): per-question totals of the
-     answer log rows the website hasn't counted yet. Totals only: no player
-     details or OASIS numbers ever leave the kiosk.
+  1. Download: GET /api/kiosk-feed/export -> the approved questions, saved as
+     the Website question set (data/question_sets/website.json). If the Website
+     set is the one in use, the quiz switches to the new questions straight away.
+  2. Upload (if "Send answer totals" is on): per-question totals of the answers
+     given while the Website set was in use that the website hasn't counted
+     yet. Totals only: no player details or OASIS numbers ever leave the kiosk.
+     Answers from the test sets are never sent.
 
 Upload is safe to repeat: each request covers answer-log rows after the
 website's last counted row for this kiosk, and the website refuses anything
@@ -31,12 +30,12 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
-from server.config import DATA_DIR, SYNCED_QUESTIONS_FILE, current_questions_file
+from server.config import DATA_DIR
+from server.services import question_sets
 from server.services import settings_store
 
 KEY_FILE = DATA_DIR / 'sync_key.json'
 STATE_FILE = DATA_DIR / 'sync_state.json'
-BACKUP_FILE = DATA_DIR / 'questions.backup.json'
 GAME_MODULE = 'quiz_challenge'
 MAX_ITEMS = 40          # questions per results request (the website's limit)
 MAX_ROWS = 2000         # answer-log rows per results request
@@ -164,10 +163,13 @@ def _check_file(data):
     return active
 
 
-def preview_download(file_data, db):
-    """What a download would do, before doing it."""
+def preview_download(file_data, db, set_id):
+    """What a download would do to the questions in use, before doing it."""
     active = _check_file(file_data)
     new_ids = {str(q.get('id')) for q in active}
+    if question_sets.active_set_id() != set_id:
+        # Not the set in use: nothing playable changes, so there's nothing to warn about
+        return {'active_in_file': len(new_ids), 'active_now': 0, 'new': len(new_ids), 'would_retire': 0, 'big_change': False}
     current = _active_ids(db)
     retire = current - new_ids
     return {
@@ -179,17 +181,31 @@ def preview_download(file_data, db):
     }
 
 
-def _apply_questions(file_data):
-    from server.services import question_bank, quiz_engine
-    tmp = SYNCED_QUESTIONS_FILE.with_suffix('.download.json')
-    _write_json(tmp, file_data)
-    current = current_questions_file()
-    if current.exists():
-        shutil.copy2(current, BACKUP_FILE)
-    os.replace(tmp, SYNCED_QUESTIONS_FILE)
-    summary = question_bank.sync_questions()
-    quiz_engine.reset_deck()
-    return summary
+def _file_counts(file_data, set_id):
+    """What changed in a set's file (used when the set isn't the one in use)."""
+    old = {str(q.get('id')): q for q in question_sets.load_set(set_id) if isinstance(q, dict)}
+    new = {str(q.get('id')): q for q in file_data['questions'] if isinstance(q, dict)}
+    act = lambda q: q.get('status', 'active') == 'active'
+    keyf = lambda q: json.dumps({k: q.get(k) for k in ('question', 'answers', 'correct', 'tags', 'explanation', 'reference', 'media')}, sort_keys=True)
+    return {
+        'added': sum(1 for i, q in new.items() if act(q) and (i not in old or not act(old[i]))),
+        'updated': sum(1 for i, q in new.items() if act(q) and i in old and act(old[i]) and keyf(q) != keyf(old[i])),
+        'retired': sum(1 for i, q in old.items() if act(q) and (i not in new or not act(new[i]))),
+        'invalid': 0, 'ok': True,
+    }
+
+
+def _apply_questions(file_data, set_id):
+    """Save into a question set; if it's the set in use, bring the database in line too."""
+    in_use = question_sets.active_set_id() == set_id
+    counts = None if in_use else _file_counts(file_data, set_id)
+    question_sets.save_set(set_id, file_data)
+    if in_use:
+        summary = question_sets.apply_active()
+        summary['applied'] = True
+        return summary
+    counts['applied'] = False
+    return counts
 
 
 # ---------------------------------------------------------------------------
@@ -240,9 +256,10 @@ def upload_results(db, kiosk):
                         f'kiosk only has {max_id}. Give this kiosk a different name in Settings > Question Bank.')
     rows = [dict(r) for r in db.execute(
         "SELECT id, question_id, correct, skipped, time_to_answer_ms, answer_text FROM answer_log "
-        # Rows from before game modules were recorded are quiz answers too
-        "WHERE id > ? AND COALESCE(game_module, ?) = ? AND question_id IS NOT NULL ORDER BY id",
-        (start, GAME_MODULE, GAME_MODULE))]
+        # Only answers given while the Website set was in use (test play, and anything from
+        # before question sets, is never sent; the marker still moves past it)
+        "WHERE id > ? AND COALESCE(game_module, ?) = ? AND question_set = ? AND question_id IS NOT NULL ORDER BY id",
+        (start, GAME_MODULE, GAME_MODULE, question_sets.UPLOAD_SET))]
     sent_rows = sent_questions = 0
     frm = start
     for chunk in _chunks(rows):
@@ -278,7 +295,7 @@ def sync_now(db_path, confirm_big_change=False):
         try:
             # 1. Questions
             status, file_data = _request('GET', 'export')
-            preview = preview_download(file_data, db)
+            preview = preview_download(file_data, db, question_sets.UPLOAD_SET)
             if preview['big_change'] and not confirm_big_change:
                 result.update(needs_confirm=True, preview=preview,
                               error=f"This download would retire {preview['would_retire']} of the "
@@ -286,10 +303,10 @@ def sync_now(db_path, confirm_big_change=False):
                 return result
             db.close()
             db = None
-            summary = _apply_questions(file_data)
+            summary = _apply_questions(file_data, question_sets.UPLOAD_SET)
             if not summary.get('ok'):
                 raise SyncError('The downloaded file couldn\'t be loaded: ' + str(summary.get('error')))
-            result['questions'] = {k: summary.get(k) for k in ('added', 'updated', 'unchanged', 'retired', 'reactivated')}
+            result['questions'] = {k: summary.get(k) for k in ('added', 'updated', 'unchanged', 'retired', 'reactivated', 'applied')}
             result['questions']['invalid'] = len(summary.get('invalid') or [])
             result['questions']['active'] = preview['active_in_file']
 
@@ -343,17 +360,17 @@ def load_from_stick(db_path, confirm_big_change=False):
         db = sqlite3.connect(db_path)
         db.row_factory = sqlite3.Row
         try:
-            preview = preview_download(data, db)
+            preview = preview_download(data, db, 'stick')
         finally:
             db.close()
         if preview['big_change'] and not confirm_big_change:
             return {'ok': False, 'needs_confirm': True, 'preview': preview, 'file': str(path),
                     'error': f"This file would retire {preview['would_retire']} of the {preview['active_now']} "
                              f"questions on the kiosk. Load it anyway?"}
-        summary = _apply_questions(data)
+        summary = _apply_questions(data, 'stick')
         if not summary.get('ok'):
             return {'ok': False, 'error': 'The file couldn\'t be loaded: ' + str(summary.get('error'))}
-        q = {k: summary.get(k) for k in ('added', 'updated', 'unchanged', 'retired', 'reactivated')}
+        q = {k: summary.get(k) for k in ('added', 'updated', 'unchanged', 'retired', 'reactivated', 'applied')}
         q['invalid'] = len(summary.get('invalid') or [])
         q['active'] = preview['active_in_file']
         return {'ok': True, 'file': str(path), 'questions': q}

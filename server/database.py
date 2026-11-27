@@ -28,7 +28,7 @@ from contextlib import contextmanager
 # Import our settings to get the database path
 from server.config import DATABASE_PATH, DATA_DIR, BASE_DIR
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 
 def get_db_connection():
@@ -306,10 +306,18 @@ def _migrate_to_3(db):
     ''')
 
 
+def _migrate_to_4(db):
+    """Question sets: which set each answer came from (only Website answers are sent to the website)."""
+    cols = {r[1] for r in db.execute('PRAGMA table_info(answer_log)')}
+    if 'question_set' not in cols:
+        db.execute('ALTER TABLE answer_log ADD COLUMN question_set TEXT')
+
+
 MIGRATIONS = [
     (1, _migrate_to_1),
     (2, _migrate_to_2),
     (3, _migrate_to_3),
+    (4, _migrate_to_4),
 ]
 
 

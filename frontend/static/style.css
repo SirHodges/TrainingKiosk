@@ -3525,3 +3525,8 @@ body.at-home .app-body { display: none; }
 .sp-syncresult { margin-top: 8px; font-size: 0.9rem; }
 .sp-good { color: #4ade80; }
 .sp-bad { color: #f87171; }
+
+/* Settings: question set dropdown */
+.sp-select { height: 38px; min-width: 260px; padding: 0 10px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);
+    background: var(--bg-dark); color: var(--text-primary); font: 600 0.95rem 'Outfit', sans-serif; }
+.sp-select:focus { outline: 2px solid var(--accent-primary); border-color: transparent; }

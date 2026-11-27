@@ -11,7 +11,7 @@ Signed in (header X-Admin-Token):
   POST /api/settings/code      { new_code }
   GET  /api/settings/signins   recent sign-in attempts
   POST /api/settings/signout
-  GET  /api/settings/question-tags   tags of the active questions (for the quiz filter)
+  GET  /api/settings/question-tags?set=<id>   tags of a set's questions (for the quiz filter)
   POST /api/settings/sync-key   { key }  kiosk key for the question bank website
   POST /api/settings/sync       { confirm }  Sync now (download questions, send answer totals)
   POST /api/settings/stick      { confirm }  load questions.json from a memory stick
@@ -23,7 +23,7 @@ from flask import Blueprint, current_app, jsonify, request
 
 from server.config import DATABASE_PATH
 from server.database import get_db
-from server.services import cloud_sync, quiz_engine
+from server.services import cloud_sync, question_sets, quiz_engine
 from server.services import settings_store as store
 
 settings_bp = Blueprint('settings', __name__)
@@ -109,7 +109,8 @@ def get_admin():
     with get_db() as db:
         signins = _signin_summary(db)
     return jsonify({'success': True, 'sections': store.SECTIONS, 'schema': store.SCHEMA,
-                    'signins': signins, 'sync': _sync_info(), **store.public_doc()})
+                    'signins': signins, 'sync': _sync_info(), 'question_sets': question_sets.summary(),
+                    **store.public_doc()})
 
 
 def _sync_info():
@@ -122,11 +123,20 @@ def _sync_info():
 @require_admin
 def put_settings():
     data = request.get_json(silent=True) or {}
-    doc, errors = store.save(data.get('changes') or {}, updated_by='kiosk')
+    changes = data.get('changes') or {}
+    new_set = changes.get('quiz.question_set')
+    switching = new_set is not None and new_set != question_sets.active_set_id()
+    if switching and new_set in question_sets.SETS_BY_ID and not question_sets.load_set(new_set):
+        return jsonify({'success': False, 'errors': {
+            'quiz.question_set': 'That set has no questions yet' + (' (press Sync now first)' if new_set == 'website' else '')}}), 400
+    doc, errors = store.save(changes, updated_by='kiosk')
     if errors:
         return jsonify({'success': False, 'errors': errors}), 400
-    if 'quiz.tag_filter' in (data.get('changes') or {}):
-        quiz_engine.reset_deck()         # next round deals from the new set of questions
+    if switching:
+        summary = question_sets.apply_active()     # the database's active questions become this set
+        doc['question_set_applied'] = {k: summary.get(k) for k in ('ok', 'added', 'updated', 'retired', 'reactivated', 'error')}
+    elif 'quiz.tag_filter' in changes:
+        quiz_engine.reset_deck()         # next round deals from the new choice of questions
     _emit('settings_changed', doc)       # every open kiosk page picks up the new values
     return jsonify({'success': True, **doc})
 
@@ -153,11 +163,10 @@ def get_signins():
 @require_admin
 def question_tags():
     """Tags of every active question (no question text), so the page can count what a filter keeps."""
-    with get_db() as db:
-        active = [r[0] for r in db.execute("SELECT id FROM questions WHERE COALESCE(status, 'active') = 'active'")]
-        tags = quiz_engine.question_tags(db)
-    return jsonify({'success': True, 'questions': [
-        {t: sorted(v) for t, v in tags.get(qid, {}).items()} for qid in active]})
+    set_id = request.args.get('set') or question_sets.active_set_id()
+    if set_id not in question_sets.SETS_BY_ID:
+        return jsonify({'success': False, 'error': 'Unknown question set'}), 400
+    return jsonify({'success': True, 'set': set_id, 'questions': question_sets.tag_lists(set_id)})
 
 
 @settings_bp.route('/sync-key', methods=['POST'])
@@ -177,7 +186,8 @@ def sync_now():
     result = cloud_sync.sync_now(DATABASE_PATH, confirm_big_change=bool(data.get('confirm')))
     if result.get('ok'):
         _emit('questions_changed', {})
-    return jsonify({'success': bool(result.get('ok')), **result, 'sync': _sync_info()})
+    return jsonify({'success': bool(result.get('ok')), **result, 'sync': _sync_info(),
+                    'question_sets': question_sets.summary()})
 
 
 @settings_bp.route('/stick', methods=['POST'])
@@ -187,4 +197,4 @@ def load_stick():
     result = cloud_sync.load_from_stick(DATABASE_PATH, confirm_big_change=bool(data.get('confirm')))
     if result.get('ok'):
         _emit('questions_changed', {})
-    return jsonify({'success': bool(result.get('ok')), **result})
+    return jsonify({'success': bool(result.get('ok')), **result, 'question_sets': question_sets.summary()})
