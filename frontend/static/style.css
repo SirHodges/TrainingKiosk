@@ -3530,3 +3530,7 @@ body.at-home .app-body { display: none; }
 .sp-select { height: 38px; min-width: 260px; padding: 0 10px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);
     background: var(--bg-dark); color: var(--text-primary); font: 600 0.95rem 'Outfit', sans-serif; }
 .sp-select:focus { outline: 2px solid var(--accent-primary); border-color: transparent; }
+
+/* Settings: Update from branch dropdown */
+.sp-branch { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; max-width: 420px; }
+.sp-branch-info { flex-basis: 100%; font-size: 0.85rem; color: var(--text-secondary); line-height: 1.4; }

@@ -464,7 +464,9 @@ function fieldHtml(spec) {
         control = `<label class="sp-toggle"><input type="checkbox" data-key="${k}" ${v ? 'checked' : ''}>
             <span class="sp-toggle-track"><span class="sp-toggle-knob"></span></span>
             <span class="sp-toggle-text">${v ? 'On' : 'Off'}</span></label>`;
-    } else if (spec.type === 'text' || spec.type === 'url' || spec.type === 'branch') {
+    } else if (spec.type === 'branch') {
+        control = branchPickerHtml(spec, v);
+    } else if (spec.type === 'text' || spec.type === 'url') {
         control = `<input type="text" class="sp-text" data-key="${k}" value="${escapeHtml(v)}"
             ${spec.max_length ? `maxlength="${spec.max_length}"` : ''}>`;
     } else if (spec.type === 'set') {
@@ -531,6 +533,7 @@ function renderSettingsSection() {
         const log = document.getElementById('admin-log-console');
         if (slot && log) { slot.appendChild(log); log.scrollTop = log.scrollHeight; }
         loadSigninList();
+        loadBranches(false);
     }
 }
 
@@ -683,7 +686,13 @@ async function changeSettingsCode() {
 }
 
 async function settingsTriggerUpdate(btn) {
-    if (!confirm('This will update from GitHub and reboot the device. Continue?')) return;
+    const branch = settingValue('system.update_branch');
+    if (!confirm(`This will install the "${branch}" branch from GitHub and reboot the device. Continue?`)) return;
+    // A branch picked but not saved yet would be ignored by the updater: save it first
+    if ('system.update_branch' in settingsPending) {
+        await saveSettings();
+        if ('system.update_branch' in settingsPending) return;   // the save failed
+    }
     btn.disabled = true;
     btn.textContent = 'Updating…';
     const r = await adminFetch('/api/system/update', { method: 'POST' });
@@ -753,6 +762,7 @@ function buildSettingsPage() {
             else if (act === 'change-code') changeSettingsCode();
             else if (act === 'refresh-signins') loadSigninList();
             else if (act === 'update') settingsTriggerUpdate(t);
+            else if (act === 'branches-refresh') loadBranches(true);
             else if (act === 'reset-scores') settingsResetScores();
             else if (act === 'save-key') saveSyncKey();
             else if (act === 'sync') runSync(false);
@@ -788,7 +798,10 @@ function buildSettingsPage() {
             refreshField(spec);
             refreshTagCard();
             loadQuestionTags(e.target.value);
-        } else if (spec.type === 'text' || spec.type === 'url' || spec.type === 'branch') {
+        } else if (spec.type === 'branch') {
+            setPending(key, e.target.value);
+            refreshField(spec);
+        } else if (spec.type === 'text' || spec.type === 'url') {
             setPending(key, e.target.value);
             markFieldChanged(spec);
         } else {
@@ -1107,3 +1120,49 @@ document.addEventListener('DOMContentLoaded', () => {
         socket.on('connect', () => { if (kioskSettingsLoaded) loadKioskSettings(); });
     }
 });
+
+// ---------------------------------------------------------------------------
+// Settings > System > Update from branch: dropdown of the branches on GitHub
+// ---------------------------------------------------------------------------
+let settingsBranches = null;     // {branches: [{name, date, subject}], current: {branch, commit}, error}
+let settingsBranchesBusy = false;
+
+function branchPickerHtml(spec, v) {
+    const k = escapeHtml(spec.key);
+    const list = (settingsBranches && settingsBranches.branches) || [];
+    const names = list.map(b => b.name);
+    if (!names.includes(v)) names.unshift(v);                 // the saved choice is always listed
+    if (!names.includes('main')) names.unshift('main');
+    const label = n => {
+        const b = list.find(x => x.name === n);
+        return escapeHtml(n) + (b ? ` (${escapeHtml(b.date)})` : (settingsBranches && list.length ? ' (not on GitHub)' : ''));
+    };
+    const cur = settingsBranches && settingsBranches.current && settingsBranches.current.branch;
+    const info = settingsBranchesBusy ? 'Checking GitHub…'
+        : !settingsBranches ? 'Loading branches…'
+        : settingsBranches.error ? escapeHtml(settingsBranches.error)
+        : `Running now: <b>${escapeHtml(cur || '?')}</b>${settingsBranches.current.commit ? ' · ' + escapeHtml(settingsBranches.current.commit) : ''}`;
+    const picked = list.find(x => x.name === v);
+    return `<div class="sp-branch">
+        <select class="sp-select" data-key="${k}">${names.map(n =>
+            `<option value="${escapeHtml(n)}" ${n === v ? 'selected' : ''}>${label(n)}</option>`).join('')}</select>
+        <button class="sp-btn" data-act="branches-refresh" ${settingsBranchesBusy ? 'disabled' : ''}>Refresh list</button>
+        <div class="sp-branch-info">${info}${picked && picked.subject ? `<br>Latest change: ${escapeHtml(picked.subject)}` : ''}</div>
+    </div>`;
+}
+
+async function loadBranches(refresh) {
+    settingsBranchesBusy = !!refresh;
+    redrawBranchField();
+    const r = await adminFetch('/api/settings/branches', { method: refresh ? 'POST' : 'GET' });
+    settingsBranchesBusy = false;
+    if (r.ok) settingsBranches = r.data;
+    else if (r.status !== 401) settingsBranches = { branches: [], current: {}, error: 'Could not read the branch list.' };
+    redrawBranchField();
+    if (refresh && r.ok) settingsToast(r.data.error ? 'GitHub not reachable - showing the last known list' : 'Branch list updated', !!r.data.error);
+}
+
+function redrawBranchField() {
+    const spec = settingsAdmin && settingsAdmin.schema.find(s => s.key === 'system.update_branch');
+    if (spec) refreshField(spec);
+}

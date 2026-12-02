@@ -15,6 +15,8 @@ Signed in (header X-Admin-Token):
   POST /api/settings/sync-key   { key }  kiosk key for the question bank website
   POST /api/settings/sync       { confirm }  Sync now (download questions, send answer totals)
   POST /api/settings/stick      { confirm }  load questions.json from a memory stick
+  GET  /api/settings/branches   branches on GitHub (last known) + what this kiosk runs
+  POST /api/settings/branches   same, after asking GitHub for the current list
 """
 
 from functools import wraps
@@ -198,3 +200,10 @@ def load_stick():
     if result.get('ok'):
         _emit('questions_changed', {})
     return jsonify({'success': bool(result.get('ok')), **result, 'question_sets': question_sets.summary()})
+
+
+@settings_bp.route('/branches', methods=['GET', 'POST'])
+@require_admin
+def branches():
+    from server.services import git_branches
+    return jsonify({'success': True, **git_branches.status(refresh=request.method == 'POST')})

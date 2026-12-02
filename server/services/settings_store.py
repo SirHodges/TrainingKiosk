@@ -157,7 +157,8 @@ SCHEMA = [
     # Updates
     _setting('system.update_branch', 'branch', 'main', 'Update from branch',
              'Update & Reboot installs this branch from GitHub. Keep "main" on the kiosk in use; '
-             'a prototype kiosk can follow a test branch.', max_length=60),
+             'pick a test branch (like geogame) to try new features. Update & Reboot saves your choice first.',
+             max_length=60),
 ]
 
 SCHEMA_BY_KEY = {s['key']: s for s in SCHEMA}
