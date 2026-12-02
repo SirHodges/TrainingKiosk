@@ -27,6 +27,18 @@ const SETTINGS_DEFAULTS = {
     'quiz.lockout_seconds': 3,
     'quiz.steal_seconds': 4,
     'quiz.end_return_seconds': 60,
+    'geo.rounds': 5,
+    'geo.guess_seconds': 25,
+    'geo.after_first_seconds': 5,
+    'geo.zoom_seconds': 15,
+    'geo.hit_radius_m': 400,
+    'geo.near_radius_m': 3000,
+    'geo.zoom_points_percent': 50,
+    'geo.steal_points_percent': 30,
+    'geo.speed_bonus_percent': 20,
+    'geo.reticle_speed_percent': 100,
+    'geo.show_community_names': true,
+    'geo.use_trial_list': false,
     'leaderboard.size': 10,
     'leaderboard.expiry_days': 14,
     'skillplayer.new_badge_days': 14,
@@ -152,6 +164,7 @@ function settingsCanOpen() {
     if (settingsIsOpen()) return false;
     if (typeof asteroidsIsOpen === 'function' && asteroidsIsOpen()) return false;
     if (typeof quizIsGameActive !== 'undefined' && quizIsGameActive) return false;
+    if (typeof geoIsPlaying === 'function' && geoIsPlaying()) return false;
     const countdown = document.getElementById('quiz-countdown-screen');
     if (countdown && countdown.classList.contains('active') && currentAppMode === 'quiz') return false;
     return true;
@@ -505,12 +518,14 @@ function renderSettingsSection() {
     }
     tagSpecs.forEach(spec => { html += `<div class="sp-card" id="sp-tagcard" data-key="${escapeHtml(spec.key)}">${tagPickerHtml(spec)}</div>`; });
     if (settingsSection === 'sync') html += syncSectionHtml();
+    if (settingsSection === 'geo' && typeof geoSettingsHtml === 'function') html += geoSettingsHtml();
     if (settingsSection === 'system') html += systemSectionHtml();
     parkLogConsole();
     main.innerHTML = html;
     main.scrollTop = 0;
 
     if (tagSpecs.length) loadQuestionTags(settingValue('quiz.question_set'));
+    if (settingsSection === 'geo' && typeof geoSettingsLoad === 'function') geoSettingsLoad();
     if (settingsSection === 'system') {
         const slot = document.getElementById('sp-log-slot');
         const log = document.getElementById('admin-log-console');
@@ -744,6 +759,7 @@ function buildSettingsPage() {
             else if (act === 'stick') runStickLoad(false);
             else if (act === 'tags-clear') { setTagsForSet([]); refreshTagCard(); }
             else if (act === 'use-set') { useQuestionSet(t.dataset.set); }
+            else if (act && act.startsWith('geo-') && typeof geoSettingsAction === 'function') geoSettingsAction(act, t);
         }
     });
 

@@ -16,6 +16,7 @@ function konamiAllowed() {
     if (typeof settingsIsOpen === 'function' && settingsIsOpen()) return false;
     if (typeof kioskSetting === 'function' && !kioskSetting('kiosk.asteroids_enabled')) return false;
     if (currentAppMode === 'quiz' && quizIsGameActive) return false;
+    if (typeof geoIsOpen === 'function' && geoIsOpen()) return false;     // GeoGame uses the d-pad and buttons
     if (typeof nameEntryIsOpen === 'function' && nameEntryIsOpen()) return false;   // arrows/B/A type a name there
     return true;
 }
@@ -63,6 +64,8 @@ function kioskGamepadIntercept(type, data) {
     if (typeof settingsIsOpen === 'function' && settingsIsOpen()) return true;
     // START/SELECT pressed as part of the SELECT + START settings combo: no normal action
     if (data && data.combo) return true;
+    // GeoGame reads the controllers itself (geogame.js); nothing reaches the page underneath
+    if (typeof geoIsOpen === 'function' && geoIsOpen()) return true;
 
     if (type === 'button' && konamiSwallowUntil && Date.now() < konamiSwallowUntil) {
         konamiSwallowUntil = 0;

@@ -25,7 +25,7 @@ except ImportError:
 
 # Import our settings and database tools
 from server.config import BASE_DIR
-from server.database import init_db, import_geogame_locations, get_db
+from server.database import init_db, get_db
 from server.services.question_bank import sync_questions
 
 # Import the different sections (blueprints) of our website
@@ -33,7 +33,6 @@ from server.routes.media import media_bp
 from server.routes.quiz import quiz_bp
 from server.routes.leaderboard import leaderboard_bp
 from server.routes.system import system_bp
-from server.routes.geogame import geogame_bp
 from server.routes.settings import settings_bp
 
 def create_app():
@@ -54,8 +53,15 @@ def create_app():
     app.register_blueprint(quiz_bp, url_prefix='/api/quiz')
     app.register_blueprint(leaderboard_bp, url_prefix='/api/leaderboard')
     app.register_blueprint(system_bp, url_prefix='/api/system')
-    app.register_blueprint(geogame_bp, url_prefix='/api/geogame')
     app.register_blueprint(settings_bp, url_prefix='/api/settings')
+
+    # GeoGame is a separate module: if anything in it is broken, the kiosk
+    # still starts and only GeoGame is unavailable.
+    try:
+        from server.routes.geogame import geogame_bp
+        app.register_blueprint(geogame_bp, url_prefix='/api/geogame')
+    except Exception as e:
+        print(f"GeoGame unavailable: {e}", flush=True)
 
     # Add a route to serve the main HTML page
     @app.route('/')
@@ -78,11 +84,6 @@ def create_app():
         from server.config import DATABASE_PATH
         from server.services import cloud_sync
         cloud_sync.start_auto_sync(DATABASE_PATH)
-        with get_db() as db:
-            # Seed the geogame_locations table
-            geogame_count = db.execute("SELECT COUNT(*) FROM geogame_locations").fetchone()[0]
-            if geogame_count == 0:
-                import_geogame_locations()
 
     return app
 

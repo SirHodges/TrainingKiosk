@@ -1,14 +1,14 @@
-/* home.js - Home screen: pick SkillPlayer or Quiz Challenge with mouse, keyboard or gamepad */
+/* home.js - Home screen: pick SkillPlayer, Quiz Challenge or GeoGame with mouse, keyboard or gamepad */
 
-const HOME_MODES = ['skillplayer', 'quiz'];
-const HOME_TITLES = { skillplayer: 'SkillPlayer', quiz: 'Quiz Challenge' };
+const HOME_MODES = ['skillplayer', 'quiz', 'geo'];
+const HOME_TITLES = { skillplayer: 'SkillPlayer', quiz: 'Quiz Challenge', geo: 'GeoGame' };
 let homeSelectedIndex = 0;
 
 function isAtHome() {
     return currentAppMode === 'home';
 }
 
-// Highlight a card (0 = SkillPlayer, 1 = Quiz Challenge)
+// Highlight a card (0 = SkillPlayer, 1 = Quiz Challenge, 2 = GeoGame)
 function homeSelect(index) {
     homeSelectedIndex = Math.max(0, Math.min(HOME_MODES.length - 1, index));
     document.querySelectorAll('.home-card').forEach(card => {
@@ -21,6 +21,12 @@ function homeActivate(index, inputSource) {
     if (typeof index === 'number') homeSelect(index);
     const mode = HOME_MODES[homeSelectedIndex];
 
+    // GeoGame is a separate full-screen module (geogame.js); it opens over the home screen
+    if (mode === 'geo') {
+        if (typeof openGeoGame === 'function') openGeoGame(inputSource);
+        return;
+    }
+
     document.body.classList.remove('at-home');
     switchAppMode(mode);
 
@@ -32,6 +38,7 @@ function homeActivate(index, inputSource) {
 
 // Back to the home screen from any activity
 function goHome() {
+    if (typeof geoIsOpen === 'function' && geoIsOpen()) closeGeoGame();
     if (currentAppMode === 'quiz' && typeof resetQuiz === 'function') {
         resetQuiz();
     }

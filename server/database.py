@@ -14,6 +14,9 @@ database hasn't had yet, in order. Each step is safe to run twice.
     1 = original V2 tables (questions, scores, views, answer_log, geogame_*)
     2 = question versions + history, flexible tags, explanations/references,
         images, players (OASIS), game sessions, richer answer log
+    3 = settings sign-in log
+    4 = question set on each answer
+    5 = GeoGame rebuilt: old geogame_* tables dropped, geo_guesses + geo_scores added
 
 To change the schema in future: add a new _migrate_to_N() function and add
 it to MIGRATIONS. Never edit an old migration once it has shipped.
@@ -28,7 +31,7 @@ from contextlib import contextmanager
 # Import our settings to get the database path
 from server.config import DATABASE_PATH, DATA_DIR, BASE_DIR
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 
 
 def get_db_connection():
@@ -313,11 +316,58 @@ def _migrate_to_4(db):
         db.execute('ALTER TABLE answer_log ADD COLUMN question_set TEXT')
 
 
+def _migrate_to_5(db):
+    """GeoGame rebuilt as its own module.
+
+    The old geogame_locations / geogame_history tables (never used by a game
+    screen) are dropped. Locations now live in JSON lists (data/geo/), like
+    question sets; the database only keeps what was played.
+    """
+    db.execute('DROP TABLE IF EXISTS geogame_history')
+    db.execute('DROP TABLE IF EXISTS geogame_locations')
+
+    # One row per guess: what was asked, where the player clicked, how far off
+    db.execute('''
+        CREATE TABLE IF NOT EXISTS geo_guesses (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            session_id TEXT,
+            location_id TEXT NOT NULL,
+            location_name TEXT,          -- snapshot, so history reads well if the list changes
+            location_list TEXT,          -- 'website' | 'trial' | 'stick'
+            player_count INTEGER,
+            player_slot INTEGER,         -- 1 or 2
+            stage TEXT,                  -- 'map' (whole city) | 'zoom' | 'steal'
+            guess_lat REAL,              -- NULL = no guess before the clock ran out
+            guess_lon REAL,
+            distance_m INTEGER,
+            time_ms INTEGER,
+            points INTEGER DEFAULT 0,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    ''')
+    db.execute('CREATE INDEX IF NOT EXISTS idx_geo_guesses_location ON geo_guesses(location_id)')
+    db.execute('CREATE INDEX IF NOT EXISTS idx_geo_guesses_created ON geo_guesses(created_at)')
+
+    # GeoGame leaderboard (separate from the Quiz Challenge scores table)
+    db.execute('''
+        CREATE TABLE IF NOT EXISTS geo_scores (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT,
+            score INTEGER,
+            rounds INTEGER,
+            stats TEXT,                  -- JSON: hits, average distance...
+            session_id TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    ''')
+
+
 MIGRATIONS = [
     (1, _migrate_to_1),
     (2, _migrate_to_2),
     (3, _migrate_to_3),
     (4, _migrate_to_4),
+    (5, _migrate_to_5),
 ]
 
 
@@ -394,39 +444,6 @@ def touch_player(db, oasis):
 # ---------------------------------------------------------------------------
 # Seed data
 # ---------------------------------------------------------------------------
-
-def import_geogame_locations():
-    """
-    Seeds the geogame_locations table from ottawa_locations.json if available.
-    """
-    locations_file = BASE_DIR / "server" / "ottawa_locations.json"
-    if not locations_file.exists():
-        return
-
-    try:
-        with open(locations_file, 'r', encoding='utf-8') as f:
-            locations = json.load(f)
-
-        with get_db() as db:
-            for loc in locations:
-                db.execute('''
-                    INSERT OR IGNORE INTO geogame_locations
-                    (location_name, lat, lon, point_value, category, zone, hint, active)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                ''', (
-                    loc.get('location_name'),
-                    loc.get('lat'),
-                    loc.get('lon'),
-                    loc.get('point_value', 10),
-                    loc.get('category', 'General'),
-                    loc.get('zone', 'Central'),
-                    loc.get('hint', ''),
-                    loc.get('active', True)
-                ))
-            db.commit()
-    except Exception as e:
-        print(f"Error importing GeoGame locations: {e}")
-
 
 def import_questions():
     """

@@ -50,6 +50,7 @@ function idleIsExempt() {
     const gameOpen = typeof asteroidsIsOpen === 'function' && asteroidsIsOpen();
     if (gameOpen) return false;                       // Asteroids can time out (title/game-over left alone)
     if (typeof settingsIsOpen === 'function' && settingsIsOpen()) return false;  // an admin walked away: sign out
+    if (typeof geoIsPlaying === 'function' && geoIsPlaying()) return true;   // a GeoGame round ends by itself
     if (currentAppMode === 'home') return true;       // already home
     if (currentAppMode === 'quiz') {
         // A quiz round in progress ends by itself

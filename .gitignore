@@ -43,3 +43,9 @@ data/questions_synced.json
 data/questions.backup.json
 data/*.tmp
 data/question_sets/
+
+# GeoGame runtime files (the trial list, data/geo/trial_locations.json, IS tracked)
+data/geo/website_locations.json
+data/geo/archive/
+data/geo/*.tmp
+scripts/.osm_raw.json

@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SkillPlayer - Video Learning</title>
     <link rel="stylesheet" href="/static/style.css?v=20261127k">
+    <link rel="stylesheet" href="/static/geogame.css?v=20261202a">
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
     <script>
     // Temporary: capture all JS errors for debugging
@@ -54,6 +55,18 @@
                     <span class="home-card-title">Quiz Challenge</span>
                     <span class="home-card-desc">Test your knowledge in <span data-rule="round-en">1 minute</span></span>
                     <span class="home-card-desc home-fr">Testez vos connaissances en <span data-rule="round-fr">1 minute</span></span>
+                </button>
+
+                <button class="home-card" data-mode="geo" data-index="2"
+                    onclick="homeActivate(2, 'mouse')" onmouseenter="homeSelect(2)">
+                    <span class="home-card-icon home-icon-geo"><svg xmlns="http://www.w3.org/2000/svg" width="72" height="72"
+                            viewBox="0 0 24 24" fill="currentColor">
+                            <path
+                                d="M20.5 3l-.16.03L15 5.1 9 3 3.36 4.9c-.21.07-.36.25-.36.48V20.5c0 .28.22.5.5.5l.16-.03L9 18.9l6 2.1 5.64-1.9c.21-.07.36-.25.36-.48V3.5c0-.28-.22-.5-.5-.5zM15 19l-6-2.11V5l6 2.11V19z" />
+                        </svg></span>
+                    <span class="home-card-title">GeoGame</span>
+                    <span class="home-card-desc">Find places on the map of Ottawa</span>
+                    <span class="home-card-desc home-fr">Trouvez des lieux sur la carte d'Ottawa</span>
                 </button>
             </div>
 
@@ -499,22 +512,24 @@
                         <div class="log-entry system">> Ready...</div>
                     </div>
                 </div>
-                <div id="version-label" class="version-label">v3.3</div>
+                <div id="version-label" class="version-label">v3.4</div>
 
                 <script src="/static/socket.io.min.js"></script>
                 <!-- Module scripts (load order matters — dependencies first) -->
-                <script src="/static/js/settings.js?v=20261127k"></script>
+                <script src="/static/js/settings.js?v=20261202a"></script>
                 <script src="/static/js/audio.js?v=20261127c"></script>
                 <script src="/static/js/media.js?v=20261127c"></script>
                 <script src="/static/js/quiz.js?v=20261127c"></script>
                 <script src="/static/js/leaderboard.js?v=20261127c"></script>
                 <script src="/static/js/gamepad.js?v=20261127c"></script>
                 <script src="/static/js/app.js?v=20261127c"></script>
-                <script src="/static/js/home.js?v=20261127c"></script>
-                <script src="/static/js/idle.js?v=20261127c"></script>
-                <script src="/static/js/konami.js?v=20261127c"></script>
+                <script src="/static/js/home.js?v=20261202a"></script>
+                <script src="/static/js/idle.js?v=20261202a"></script>
+                <script src="/static/js/konami.js?v=20261202a"></script>
                 <script src="/static/js/asteroids.js?v=20261126h"></script>
                 <script src="/static/js/nameentry.js?v=20261127c"></script>
+                <!-- GeoGame: its own module, loaded last so nothing else depends on it -->
+                <script src="/static/js/geogame.js?v=20261202a"></script>
         </div> <!-- end app-body -->
     </div> <!-- end app-container -->
 </body>

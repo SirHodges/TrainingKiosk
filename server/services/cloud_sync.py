@@ -318,6 +318,13 @@ def sync_now(db_path, confirm_big_change=False, auto=False):
             else:
                 result['results'] = {'skipped': 'Send answer totals is off'}
             result['ok'] = True
+
+            # 3. GeoGame location list (its own module; a problem there never fails the sync)
+            try:
+                from server.services import geo_locations
+                result['geo'] = geo_locations.pull_from_website()
+            except Exception as e:
+                result['geo'] = {'ok': False, 'error': str(e)}
         finally:
             if db is not None:
                 db.close()

@@ -35,6 +35,7 @@ SCHEMA_ID = 1
 SECTIONS = [
     {'id': 'kiosk', 'title': 'Kiosk'},
     {'id': 'quiz', 'title': 'Quiz Challenge'},
+    {'id': 'geo', 'title': 'GeoGame'},
     {'id': 'leaderboard', 'title': 'Leaderboard'},
     {'id': 'skillplayer', 'title': 'SkillPlayer'},
     {'id': 'sync', 'title': 'Question Bank'},
@@ -86,6 +87,38 @@ SCHEMA = [
              'Time the other player gets to answer after a skip.', min=2, max=15, unit='s'),
     _setting('quiz.end_return_seconds', 'int', 60, 'End screen returns to start after',
              'Paused while someone is typing a leaderboard name.', min=10, max=300, unit='s'),
+
+    # GeoGame (the distances and points are the things to tune in playtesting)
+    _setting('geo.rounds', 'int', 5, 'Locations per game',
+             'How many places each game asks for.', min=3, max=20),
+    _setting('geo.guess_seconds', 'int', 25, 'Time to guess',
+             'Clock for each guess on the whole-city map.', min=5, max=90, unit='s'),
+    _setting('geo.after_first_seconds', 'int', 5, '2-player: time left after the first lock-in',
+             'Once one player locks in, the other has at most this long. 0 leaves the clock alone.',
+             min=0, max=30, unit='s'),
+    _setting('geo.zoom_seconds', 'int', 15, 'Time for a zoomed-in guess',
+             'Clock for the second chance (and for a steal).', min=5, max=60, unit='s'),
+    _setting('geo.hit_radius_m', 'int', 400, 'Direct hit within',
+             'A guess this close to the place scores full points. A location can set its own '
+             'distance for big targets (radius_m in the list).', min=50, max=3000, unit='m'),
+    _setting('geo.near_radius_m', 'int', 3000, 'Near miss within',
+             'A guess this close (but not a direct hit) earns a zoomed-in second chance. '
+             'Must be bigger than the direct hit distance.', min=300, max=15000, unit='m'),
+    _setting('geo.zoom_points_percent', 'int', 50, 'Second chance is worth',
+             'Share of the location\'s points for a direct hit on the zoomed-in map.', min=10, max=100, unit='%'),
+    _setting('geo.steal_points_percent', 'int', 30, '2-player steal is worth',
+             'Share of the points when the other player gets it right after a missed second chance.',
+             min=10, max=100, unit='%'),
+    _setting('geo.speed_bonus_percent', 'int', 20, '2-player speed bonus',
+             'Extra points for the first player to lock in a direct hit.', min=0, max=100, unit='%'),
+    _setting('geo.reticle_speed_percent', 'int', 100, 'Controller aiming speed',
+             'How fast the crosshair moves with the d-pad. It starts slow and speeds up while held.',
+             min=40, max=250, unit='%'),
+    _setting('geo.show_community_names', 'bool', True, 'Show community names',
+             'Labels like Kanata, Barrhaven and Orléans on the map. Street names are never shown.'),
+    _setting('geo.use_trial_list', 'bool', False, 'Use the trial location list',
+             'Normally the game uses the list downloaded from the website once it has enough places. '
+             'Turn this on to play the built-in trial list instead.'),
 
     # Leaderboard
     _setting('leaderboard.size', 'int', MAX_SCORES, 'Scores shown',
@@ -269,6 +302,10 @@ def validate(changes, base=None):
         errors['quiz.max_seconds'] = 'Must be at least the round length'
         clean.pop('quiz.max_seconds', None)
         clean.pop('quiz.round_seconds', None)
+    if merged.get('geo.near_radius_m', 1) <= merged.get('geo.hit_radius_m', 0):
+        errors['geo.near_radius_m'] = 'Must be bigger than the direct hit distance'
+        clean.pop('geo.near_radius_m', None)
+        clean.pop('geo.hit_radius_m', None)
     return clean, errors
 
 

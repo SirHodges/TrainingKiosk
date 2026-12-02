@@ -1,5 +1,10 @@
 [
     {
+        "version": "3.4",
+        "date": "2026-12-02",
+        "desc": "GeoGame: find places on an offline map of Ottawa (Kanata to Orléans to Findlay Creek), 1 player (mouse or controller) or 2 players at once. Near misses get a zoomed-in second chance; in 2 players a missed second chance can be stolen. Own leaderboard and Settings > GeoGame. Old unused GeoGame leftovers removed."
+    },
+    {
         "version": "3.3",
         "date": "2026-11-27",
         "desc": "Two question sets: Main (the real questions, synced) and Test. Old copies of Main are always kept. Automatic sync whenever the website is reachable."
