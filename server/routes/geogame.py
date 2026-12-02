@@ -35,7 +35,7 @@ def _use_trial():
 
 
 def _public(loc):
-    return {k: loc[k] for k in ('id', 'name', 'kind', 'category', 'lat', 'lon', 'points', 'radius_m', 'hint')}
+    return {k: loc[k] for k in ('id', 'name', 'address', 'question', 'category', 'lat', 'lon', 'points', 'radius_m', 'hint')}
 
 
 @geogame_bp.route('/deal', methods=['GET'])

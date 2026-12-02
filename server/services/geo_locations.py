@@ -15,14 +15,20 @@ File format (shared with the website): see docs/GEO_LOCATION_FORMAT.md
       "format": "trainingkiosk-geolocations",
       "format_version": 1,
       "locations": [
-        {"id": "geo_001", "name": "CHEO", "kind": "place", "category": "hospital",
-         "lat": 45.4012, "lon": -75.6511, "points": 10, "radius_m": null,
-         "hint": "Children's hospital on Smyth Road", "active": true}
+        {"id": "geo_001", "name": "CHEO", "address": "401 Smyth Rd", "question": "",
+         "category": "patient_destination", "lat": 45.4012, "lon": -75.6511,
+         "points": 10, "radius_m": null, "hint": "Children's hospital", "active": true}
       ]
     }
 
-kind: place | address | intersection   (how the prompt is worded)
-points: difficulty, awarded for a direct hit on the whole-city map
+name:     the common name players know it by ("Civic Hospital")
+address:  optional street address, shown with the answer
+question: optional quiz question shown INSTEAD of the name
+          ("STEMI patient in Kanata: which hospital?"); the name and address
+          are revealed afterwards
+category: patient_destination | paramedic_base | landmark | intersection
+          (others are allowed; these four have labels on the kiosk)
+points:   difficulty, awarded for a direct hit on the whole-city map
 radius_m: optional; overrides the direct-hit distance for big targets
 """
 
@@ -43,8 +49,7 @@ WEBSITE_FILE = GEO_DIR / 'website_locations.json'
 ARCHIVE_DIR = GEO_DIR / 'archive'
 MAP_FILE = BASE_DIR / 'frontend' / 'static' / 'geo' / 'ottawa_map.json'
 
-FORMAT = 'trainingkiosk-geolocations'
-KINDS = ('place', 'address', 'intersection')
+FORMAT = 'trainingkiosk-geolocations'   # format_version 2 adds address + question
 MIN_WEBSITE_LOCATIONS = 10
 TIMEOUT = 25
 
@@ -109,9 +114,6 @@ def clean_location(raw):
     b = map_bbox()
     if not (b['south'] <= lat <= b['north'] and b['west'] <= lon <= b['east']):
         return None, f'{loc_id}: outside the map area'
-    kind = str(raw.get('kind') or 'place').strip().lower()
-    if kind not in KINDS:
-        kind = 'place'
     try:
         points = int(raw.get('points') or 10)
     except (TypeError, ValueError):
@@ -127,8 +129,9 @@ def clean_location(raw):
     return {
         'id': loc_id,
         'name': name,
-        'kind': kind,
-        'category': str(raw.get('category') or '').strip().lower()[:40],
+        'address': str(raw.get('address') or '').strip()[:120],
+        'question': str(raw.get('question') or '').strip()[:200],
+        'category': str(raw.get('category') or '').strip().lower().replace(' ', '_')[:40],
         'lat': round(lat, 6),
         'lon': round(lon, 6),
         'points': points,

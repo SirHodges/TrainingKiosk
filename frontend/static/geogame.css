@@ -294,3 +294,6 @@
 /* Home screen: three cards fit side by side */
 .home-cards .home-card { width: min(440px, 29vw); }
 .home-icon-geo { background: linear-gradient(135deg, #10b981 0%, #3b82f6 100%); }
+#geo-overlay .geo-name.geo-question { font-size: 1.6rem; font-weight: 600; max-width: 60vw; }
+#geo-overlay .geo-answer { margin-top: 6px; font-size: 1.15rem; }
+#geo-overlay .geo-answer b { color: #22c55e; }

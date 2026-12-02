@@ -365,7 +365,7 @@
     }
     function giveawayWords() {
         if (!loc || ['lobby', 'end', 'name'].includes(state)) return [];
-        return words(loc.name);
+        return words(loc.name + ' ' + (loc.address || ''));
     }
 
     function tracePath(g, pts, close) {
@@ -680,7 +680,7 @@
                                        award[r.p.slot] || 0, r.p.guess ? r.p.guess.t : null));
 
         if (hits.length) {
-            const lines = hits.map((r, i) => `${who(r.p)} direct hit${mode === 2 && i === 0 && hits.length > 1 ? ' (first in)' : ''}: <b>+${award[r.p.slot]}</b>`);
+            const lines = hits.map((r, i) => `${mode === 1 ? 'Points' : 'P' + r.p.slot}${mode === 2 && i === 0 && hits.length > 1 ? ' (first in)' : ''}: <b>+${award[r.p.slot]}</b>`);
             return showReveal('Direct hit!', lines, 'good');
         }
         const near = results.filter(r => r.near).sort((a, b) => a.d - b.d);
@@ -849,9 +849,12 @@
     }
     const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+    const CATEGORY_LABELS = {
+        patient_destination: 'Patient destination', paramedic_base: 'Paramedic base',
+        landmark: 'Landmark', intersection: 'Intersection'
+    };
     function kindLabel(l) {
-        if (l.kind === 'address') return 'Address';
-        if (l.kind === 'intersection') return 'Intersection';
+        if (CATEGORY_LABELS[l.category]) return CATEGORY_LABELS[l.category];
         const c = (l.category || '').replace(/_/g, ' ');
         return c ? c.charAt(0).toUpperCase() + c.slice(1) : 'Place';
     }
@@ -883,8 +886,8 @@
             prompt.dataset.key = key;
             prompt.innerHTML = inGame
                 ? `<span class="geo-round">${round + 1} / ${deal.length}</span>
-                   <span class="geo-find">Find</span>
-                   <span class="geo-name">${esc(loc.name)}</span>
+                   <span class="geo-find">${loc.question ? 'Quiz' : 'Find'}</span>
+                   <span class="geo-name ${loc.question ? 'geo-question' : ''}">${esc(loc.question || loc.name)}</span>
                    <span class="geo-kind">${esc(kindLabel(loc))}</span>
                    <span class="geo-worth">${loc.points} pts</span>`
                 : `<span class="geo-title">GeoGame</span><span class="geo-sub">How well do you know Ottawa?</span>`;
@@ -944,6 +947,7 @@
             html = `<div class="geo-reveal ${reveal.tone}">
                 <h3>${esc(reveal.title)}</h3>
                 ${reveal.lines.map(l => `<div>${l}</div>`).join('')}
+                <div class="geo-answer"><b>${esc(loc.name)}</b>${loc.address ? ' · ' + esc(loc.address) : ''}</div>
                 ${loc.hint ? `<div class="geo-hinttext">${esc(loc.hint)}</div>` : ''}
                 <button class="geo-btn" data-act="next">${round + 1 >= deal.length ? 'Results' : 'Next place'} ▶</button>
             </div>`;

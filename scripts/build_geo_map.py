@@ -51,6 +51,7 @@ ROAD_CLASSES = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary']
 SIMPLIFY = {'motorway': 8, 'trunk': 8, 'primary': 8, 'secondary': 8, 'tertiary': 10,
             'rail': 10, 'river': 15, 'water': 15}
 MIN_WATER_AREA_M2 = 40000          # drop ponds smaller than this (0.04 km²)
+MAX_INTERSECTIONS = 10             # how many named intersections to suggest in geo_candidates.json
 
 
 def query_text():
@@ -324,6 +325,7 @@ def build(data):
             continue
         intersections.append({'name': p['name'], 'score': p['score'], 'lat': round(lat, 6), 'lon': round(lon, 6)})
     intersections.sort(key=lambda i: (-i['score'], i['name']))
+    intersections = intersections[:MAX_INTERSECTIONS]   # a short starter list; the real list is curated on the website
 
     x0, y0 = proj(BBOX['south'], BBOX['west'])
     x1, y1 = proj(BBOX['north'], BBOX['east'])
