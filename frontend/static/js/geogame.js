@@ -256,6 +256,7 @@
         baseKey = '';
         updateAttribution();
     }
+    window.geoReloadImagery = () => { tiles.clear(); tileQueue = []; loadImagery(); };
     const photosOn = () => !!(imagery && map && S('geo.aerial_photos') !== false);
     function updateAttribution() {
         const el = overlay && overlay.querySelector('#geo-attr');
@@ -1413,6 +1414,7 @@
             <div class="sp-field-control" style="margin-top:12px; gap:10px; display:flex; flex-wrap:wrap">
                 <button class="sp-btn" data-act="geo-sync">Download list from website</button>
                 <button class="sp-btn" data-act="geo-stick">Load geo_locations.json from memory stick</button>
+                <button class="sp-btn" data-act="geo-photos">Copy aerial photos from memory stick</button>
             </div>`;
     }
 
@@ -1428,6 +1430,18 @@
             if (!confirm('Delete every GeoGame score? This cannot be undone.')) return;
             const r = await adminFetch('/api/geogame/admin/reset-scores', { method: 'POST' });
             settingsToast(r.ok ? 'GeoGame scores reset' : 'Could not reset scores', !r.ok);
+            return;
+        }
+        if (act === 'geo-photos') {
+            if (btn) { btn.disabled = true; btn.textContent = 'Copying… (a big file can take a minute)'; }
+            const r = await adminFetch('/api/geogame/admin/imagery-stick', { method: 'POST' });
+            const d = r.data || {};
+            if (d.success && geoAdminStatus) geoAdminStatus.imagery = d.imagery;
+            const note = d.success ? `Copied ${d.size_mb} MB of aerial photos. The memory stick can come out now.` : esc(d.error || 'Something went wrong.');
+            const card = document.getElementById('geo-settings-card');
+            if (card) card.innerHTML = geoStatusHtml(note);
+            if (d.success) { try { if (typeof window.geoReloadImagery === 'function') window.geoReloadImagery(); } catch (e) { } }
+            settingsToast(d.success ? 'Aerial photos copied' : (d.error || 'Failed'), !d.success);
             return;
         }
         const url = act === 'geo-sync' ? '/api/geogame/admin/sync' : '/api/geogame/admin/stick';

@@ -13,6 +13,8 @@ If none is found the game simply uses the drawn map.
 """
 
 import glob
+import os
+import shutil
 import sqlite3
 import threading
 import time
@@ -27,12 +29,56 @@ _local = threading.local()
 RECHECK_SECONDS = 30
 
 
-def _candidates():
-    yield BASE_DIR.parent / 'kiosk-maps' / FILE_NAME
-    yield DATA_DIR / 'geo' / FILE_NAME
+LOCAL_DIR = BASE_DIR.parent / 'kiosk-maps'
+
+
+def _stick_files():
     for pattern in ('/media/*/*/' + FILE_NAME, '/media/*/*/content/' + FILE_NAME):
         for p in sorted(glob.glob(pattern)):
             yield Path(p)
+
+
+def _candidates():
+    yield LOCAL_DIR / FILE_NAME
+    yield DATA_DIR / 'geo' / FILE_NAME
+    yield from _stick_files()
+
+
+def copy_from_stick():
+    """Copy ottawa_imagery.mbtiles from a memory stick into ~/kiosk-maps, so the stick can come out."""
+    src = next(iter(_stick_files()), None)
+    if not src:
+        return {'ok': False, 'error': f'No {FILE_NAME} found on a memory stick (top folder or content folder).'}
+    try:
+        if not _read_info(src):
+            return {'ok': False, 'error': 'The file on the stick has no photos in it.'}
+    except Exception as e:
+        return {'ok': False, 'error': f'The file on the stick could not be read: {e}'}
+    LOCAL_DIR.mkdir(parents=True, exist_ok=True)
+    dest = LOCAL_DIR / FILE_NAME
+    tmp = LOCAL_DIR / (FILE_NAME + '.copying')
+    try:
+        shutil.copyfile(src, tmp)
+        _read_info(tmp)                      # make sure the copy is whole before it replaces anything
+        os.replace(tmp, dest)
+        # The app runs as root; give the folder back to the kiosk user so files can also be copied in over SSH
+        try:
+            st = os.stat(BASE_DIR)
+            for p in (LOCAL_DIR, dest):
+                os.chown(p, st.st_uid, st.st_gid)
+        except (AttributeError, OSError):
+            pass
+    except Exception as e:
+        try:
+            tmp.unlink()
+        except OSError:
+            pass
+        return {'ok': False, 'error': f'Copy failed: {e}'}
+    _local.con = None
+    with _lock:
+        _cache['checked'] = 0
+    i = info()
+    return {'ok': True, 'copied_from': str(src), 'size_mb': round(dest.stat().st_size / 1e6, 1), 'imagery': i}
 
 
 def _read_info(path):

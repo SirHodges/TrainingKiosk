@@ -18,6 +18,7 @@ Signed in to Settings (header X-Admin-Token):
   POST /api/geogame/admin/sync        download the list from the website
   POST /api/geogame/admin/stick       load geo_locations.json from a memory stick
   POST /api/geogame/admin/reset-scores
+  POST /api/geogame/admin/imagery-stick copy ottawa_imagery.mbtiles from a memory stick onto the kiosk
 """
 
 import json
@@ -188,6 +189,13 @@ def admin_status():
 def admin_sync():
     res = geo_locations.pull_from_website()
     return jsonify({'success': res.get('ok', False), **res, 'status': geo_locations.status(_use_trial())})
+
+
+@geogame_bp.route('/admin/imagery-stick', methods=['POST'])
+@require_admin
+def admin_imagery_stick():
+    res = geo_imagery.copy_from_stick()
+    return jsonify({'success': res.get('ok', False), **res})
 
 
 @geogame_bp.route('/admin/stick', methods=['POST'])
