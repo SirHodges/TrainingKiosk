@@ -51,7 +51,8 @@ def imagery():
 def imagery_tile(z, x, y):
     data = geo_imagery.tile(z, x, y)
     if data is None:
-        return Response(status=404, headers={'Cache-Control': 'max-age=3600'})
+        # 204, not 404: no photo here is normal (Quebec side, edges), so don't fill the console with errors
+        return Response(status=204, headers={'Cache-Control': 'max-age=3600'})
     return Response(data, mimetype='image/jpeg', headers={'Cache-Control': 'max-age=86400'})
 
 
