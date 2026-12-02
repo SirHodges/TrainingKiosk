@@ -288,6 +288,15 @@
 }
 #geo-overlay .geo-attr { color: #6c6c80; font-size: 0.85rem; }
 
+/* Explore: small bar at the bottom instead of the big panel */
+#geo-overlay .geo-panel-explore {
+    top: auto; bottom: 18px; left: 50%; transform: translateX(-50%);
+    width: auto; padding: 10px 14px;
+}
+#geo-overlay .geo-explore-bar { display: flex; gap: 10px; align-items: center; }
+#geo-overlay .geo-explore-bar .geo-btn-2 { min-width: 56px; font-size: 1.4rem; }
+#geo-overlay .geo-modes .geo-mode { max-width: 230px; }
+
 /* Settings > GeoGame note */
 .geo-set-note { color: #f5d48a; }
 

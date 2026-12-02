@@ -38,6 +38,8 @@ const SETTINGS_DEFAULTS = {
     'geo.speed_bonus_percent': 20,
     'geo.reticle_speed_percent': 100,
     'geo.show_community_names': true,
+    'geo.aerial_photos': true,
+    'geo.photo_roads': true,
     'geo.use_trial_list': false,
     'leaderboard.size': 10,
     'leaderboard.expiry_days': 14,

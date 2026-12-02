@@ -10,6 +10,8 @@ Public:
   GET  /api/geogame/leaderboard
   POST /api/geogame/leaderboard/check { score }
   POST /api/geogame/leaderboard       { name, score, rounds, stats, session_id }
+  GET  /api/geogame/imagery           is there an aerial-photo file, and its zoom range
+  GET  /api/geogame/tiles/<z>/<x>/<y> one aerial-photo tile (JPEG)
 
 Signed in to Settings (header X-Admin-Token):
   GET  /api/geogame/admin/status      which lists exist and which one is playing
@@ -21,11 +23,11 @@ Signed in to Settings (header X-Admin-Token):
 import json
 import random
 
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, Response, jsonify, request
 
 from server.database import get_db
 from server.routes.settings import require_admin
-from server.services import geo_locations, settings_store
+from server.services import geo_imagery, geo_locations, settings_store
 
 geogame_bp = Blueprint('geogame', __name__)
 
@@ -36,6 +38,21 @@ def _use_trial():
 
 def _public(loc):
     return {k: loc[k] for k in ('id', 'name', 'address', 'question', 'category', 'lat', 'lon', 'points', 'radius_m', 'hint')}
+
+
+@geogame_bp.route('/imagery', methods=['GET'])
+def imagery():
+    i = dict(geo_imagery.info())
+    i.pop('file', None)
+    return jsonify(i)
+
+
+@geogame_bp.route('/tiles/<int:z>/<int:x>/<int:y>', methods=['GET'])
+def imagery_tile(z, x, y):
+    data = geo_imagery.tile(z, x, y)
+    if data is None:
+        return Response(status=404, headers={'Cache-Control': 'max-age=3600'})
+    return Response(data, mimetype='image/jpeg', headers={'Cache-Control': 'max-age=86400'})
 
 
 @geogame_bp.route('/deal', methods=['GET'])
@@ -162,7 +179,7 @@ def leaderboard_add():
 @geogame_bp.route('/admin/status', methods=['GET'])
 @require_admin
 def admin_status():
-    return jsonify({'success': True, **geo_locations.status(_use_trial())})
+    return jsonify({'success': True, **geo_locations.status(_use_trial()), 'imagery': geo_imagery.info()})
 
 
 @geogame_bp.route('/admin/sync', methods=['POST'])

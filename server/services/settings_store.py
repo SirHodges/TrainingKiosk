@@ -116,6 +116,11 @@ SCHEMA = [
              min=40, max=250, unit='%'),
     _setting('geo.show_community_names', 'bool', True, 'Show community names',
              'Labels like Kanata, Barrhaven and Orléans on the map. Street names are never shown.'),
+    _setting('geo.aerial_photos', 'bool', True, 'Use aerial photos',
+             'Show Ontario air photos instead of the drawn map, when the photo file is on the kiosk '
+             '(see Status above). Without the file the drawn map is used either way.'),
+    _setting('geo.photo_roads', 'bool', True, 'Draw roads over the photos',
+             'Faint road lines and highway numbers on top of the photos, to help find your way when zoomed out.'),
     _setting('geo.use_trial_list', 'bool', False, 'Use the trial location list',
              'Normally the game uses the list downloaded from the website once it has enough places. '
              'Turn this on to play the built-in trial list instead.'),

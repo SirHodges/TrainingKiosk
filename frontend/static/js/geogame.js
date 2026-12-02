@@ -36,7 +36,7 @@
     let W = 0, H = 0, DPR = 1;
     let view = { cx: 0, cy: 0, s: 0.03 };
     let anim = null;                         // view animation {from, to, t0, ms}
-    let state = 'lobby';                     // lobby | countdown | map | zoom | steal | reveal | end | name
+    let state = 'lobby';                     // lobby | countdown | map | zoom | steal | reveal | end | name | explore
     let mode = 1;                            // 1 or 2 players
     let inputKind = 'gamepad';               // 'mouse' | 'gamepad' (1 player)
     let padSlot = {};                        // controller player number (from the server) -> game slot 1|2
@@ -50,7 +50,8 @@
     let sessionId = '';
     let leaderboard = [], nameText = '', nameFocus = 0, nameScore = 0;
     let msg = null;                          // lobby message
-    let lobbyPick = 0;                       // 0 = 1 player, 1 = 2 players
+    let lobbyPick = 0;                       // 0 = 1 player, 1 = 2 players, 2 = explore the map
+    let explore = { ax: 0, ay: 0, drag: null };  // free look around the map
 
     const S = key => (typeof kioskSetting === 'function' ? kioskSetting(key) : undefined);
     const now = () => performance.now();
@@ -75,6 +76,7 @@
         if (video) { try { video.pause(); } catch (e) { } }
         resize();
         loadMap().then(() => { setView(fullView()); renderPanel(); });
+        loadImagery();
         loadLeaderboard();
         renderPanel();
         lastT = now();
@@ -126,7 +128,7 @@
             </div>
             <div class="geo-foot">
                 <span id="geo-hint"></span>
-                <span class="geo-attr">Map data © OpenStreetMap contributors</span>
+                <span class="geo-attr" id="geo-attr">Map data © OpenStreetMap contributors</span>
             </div>`;
         document.body.appendChild(overlay);
         canvas = overlay.querySelector('#geo-canvas');
@@ -136,7 +138,20 @@
         window.addEventListener('resize', () => { if (open) { resize(); if (map && state === 'lobby') setView(fullView()); } });
 
         // Mouse: move the P1 crosshair, click to lock in (1 player, mouse mode)
+        canvas.addEventListener('wheel', (e) => {
+            if (!open || state !== 'explore') return;
+            e.preventDefault();
+            const r = canvas.getBoundingClientRect();
+            exploreZoom(e.deltaY < 0 ? 1.5 : 1 / 1.5, e.clientX - r.left, e.clientY - r.top);
+        }, { passive: false });
+        window.addEventListener('mouseup', () => { explore.drag = null; });
         canvas.addEventListener('mousemove', (e) => {
+            if (open && state === 'explore' && explore.drag) {
+                const d = explore.drag;
+                setView({ cx: d.cx - (e.clientX - d.x) / view.s, cy: d.cy + (e.clientY - d.y) / view.s, s: view.s });
+                clampExplore();
+                return;
+            }
             if (!open || inputKind !== 'mouse') return;
             const p = players.find(q => q.slot === 1);
             if (!p || p.locked || !isGuessing(p)) return;
@@ -146,6 +161,7 @@
         });
         canvas.addEventListener('mousedown', (e) => {
             if (!open || e.button !== 0) return;
+            if (state === 'explore') { explore.drag = { x: e.clientX, y: e.clientY, cx: view.cx, cy: view.cy }; return; }
             if (inputKind === 'mouse') {
                 const p = players.find(q => q.slot === 1);
                 if (p && !p.locked && isGuessing(p)) {
@@ -225,6 +241,115 @@
         return [map.origin.lat + y / map.mpd.lat, map.origin.lon + x / map.mpd.lon];
     }
 
+    // ---------- aerial photos (optional file on the kiosk, see server/services/geo_imagery.py) ----------
+    let imagery = null;                      // {available, minzoom, maxzoom, attribution}
+    const tiles = new Map();                 // 'z/x/y' -> {st: 0 loading | 1 ok | 2 missing, img, used}
+    let tileQueue = [], tileLoads = 0, tileTick = 0;
+    const MAX_TILES = 600, MAX_LOADS = 6;
+
+    async function loadImagery() {
+        try {
+            const r = await fetch('/api/geogame/imagery');
+            const d = await r.json();
+            imagery = d && d.available ? d : null;
+        } catch (e) { imagery = null; }
+        baseKey = '';
+        updateAttribution();
+    }
+    const photosOn = () => !!(imagery && map && S('geo.aerial_photos') !== false);
+    function updateAttribution() {
+        const el = overlay && overlay.querySelector('#geo-attr');
+        if (!el) return;
+        const t = photosOn() ? (imagery.attribution || 'Imagery: Ontario') + ' · Roads © OpenStreetMap contributors'
+                             : 'Map data © OpenStreetMap contributors';
+        if (el.textContent !== t) el.textContent = t;
+    }
+
+    const tileLon = (x, z) => x / Math.pow(2, z) * 360 - 180;
+    const tileLat = (y, z) => 180 / Math.PI * Math.atan(Math.sinh(Math.PI - 2 * Math.PI * y / Math.pow(2, z)));
+    const lon2tx = (lon, z) => (lon + 180) / 360 * Math.pow(2, z);
+    const lat2ty = (lat, z) => {
+        const r = lat * Math.PI / 180;
+        return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * Math.pow(2, z);
+    };
+
+    function getTile(z, x, y) {
+        const k = z + '/' + x + '/' + y;
+        let t = tiles.get(k);
+        if (t) { t.used = tileTick; return t; }
+        t = { k, z, x, y, st: 0, img: null, used: tileTick };
+        tiles.set(k, t);
+        tileQueue.push(t);
+        pumpTiles();
+        return t;
+    }
+    function pumpTiles() {
+        while (tileLoads < MAX_LOADS && tileQueue.length) {
+            const t = tileQueue.pop();                       // newest request first
+            if (t.used < tileTick - 1) { tiles.delete(t.k); continue; }   // scrolled away before it loaded
+            tileLoads++;
+            const img = new Image();
+            const done = ok => {
+                tileLoads--;
+                t.st = ok ? 1 : 2;
+                if (ok) t.img = img;
+                baseKey = '';
+                pumpTiles();
+            };
+            img.onload = () => done(true);
+            img.onerror = () => done(false);
+            img.src = `/api/geogame/tiles/${t.z}/${t.x}/${t.y}`;
+        }
+    }
+    function evictTiles() {
+        if (tiles.size <= MAX_TILES) return;
+        const old = [...tiles.values()].filter(t => t.st !== 0).sort((a, b) => a.used - b.used);
+        for (let i = 0; i < old.length && tiles.size > MAX_TILES * 0.8; i++) tiles.delete(old[i].k);
+    }
+
+    function tileRect(z, x, y) {
+        const [ax, ay] = ll2xy(tileLat(y, z), tileLon(x, z));
+        const [bx, by] = ll2xy(tileLat(y + 1, z), tileLon(x + 1, z));
+        const [sx0, sy0] = w2s(ax, ay), [sx1, sy1] = w2s(bx, by);
+        return [sx0, sy0, sx1 - sx0, sy1 - sy0];
+    }
+
+    function drawTile(g, z, x, y) {
+        const t = getTile(z, x, y);
+        const [sx, sy, sw, sh] = tileRect(z, x, y);
+        if (t.st === 1) { g.drawImage(t.img, sx, sy, sw + 0.6, sh + 0.6); return; }
+        // Not loaded (yet) or no photo at this zoom: stretch the nearest loaded coarser tile
+        for (let d = 1; d <= 7 && z - d >= imagery.minzoom; d++) {
+            const pz = z - d, px = x >> d, py = y >> d;
+            let p = tiles.get(pz + '/' + px + '/' + py);
+            if (!p && t.st === 2 && d === 1) p = getTile(pz, px, py);   // e.g. no extra-sharp tile here
+            if (!p) continue;
+            p.used = tileTick;
+            if (p.st === 1) {
+                const f = 256 / (1 << d);
+                g.drawImage(p.img, (x - (px << d)) * f, (y - (py << d)) * f, f, f, sx, sy, sw + 0.6, sh + 0.6);
+                return;
+            }
+            if (p.st === 2 && d > 1) return;            // no photos here at all (e.g. Quebec side)
+        }
+    }
+
+    function drawPhotos(g) {
+        tileTick++;
+        const vb = viewBox();
+        const [latN, lonW] = xy2ll(vb.minx, vb.maxy);
+        const [latS, lonE] = xy2ll(vb.maxx, vb.miny);
+        const mpp = 1 / (view.s * DPR);                 // metres per screen pixel
+        const lat0 = (latN + latS) / 2;
+        let z = Math.ceil(Math.log2(156543.03 * Math.cos(lat0 * Math.PI / 180) / mpp) - 0.25);
+        z = Math.max(imagery.minzoom, Math.min(imagery.maxzoom, z));
+        const x0 = Math.floor(lon2tx(lonW, z)), x1 = Math.floor(lon2tx(lonE, z));
+        const y0 = Math.floor(lat2ty(latN, z)), y1 = Math.floor(lat2ty(latS, z));
+        if ((x1 - x0 + 1) * (y1 - y0 + 1) > 500) return;
+        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) drawTile(g, z, x, y);
+        evictTiles();
+    }
+
     // ---------- view ----------
     function fullView() {
         const b = map.bounds;
@@ -264,7 +389,8 @@
 
     // ---------- drawing ----------
     function drawBase() {
-        const key = `${W}x${H}:${view.cx.toFixed(1)},${view.cy.toFixed(1)},${view.s.toFixed(6)}:${S('geo.show_community_names')}:${loc ? loc.id : ''}`;
+        const photos = photosOn();
+        const key = `${W}x${H}:${view.cx.toFixed(1)},${view.cy.toFixed(1)},${view.s.toFixed(6)}:${S('geo.show_community_names')}:${loc ? loc.id : ''}:${photos}:${S('geo.photo_roads')}`;
         if (key === baseKey) return;
         baseKey = key;
         const g = baseCtx;
@@ -298,11 +424,19 @@
         map.rivers.forEach(r => { if (vis(r)) tracePath(g, r.pts, false); });
         g.stroke();
 
+        // aerial photos on top of the drawn land and water (which still shows where there are no photos)
+        const roadsOver = !photos || S('geo.photo_roads') !== false;
+        if (photos) {
+            drawPhotos(g);
+            g.globalAlpha = 0.5;
+        }
+
         // roads, minor first
         const zoomed = view.s > fullView().s * 1.8;
         const widths = { tertiary: 0.8, secondary: 1.1, primary: 1.7, trunk: 2.4, motorway: 3 };
-        ['tertiary', 'secondary', 'primary', 'trunk', 'motorway'].forEach(cls => {
+        if (roadsOver) ['tertiary', 'secondary', 'primary', 'trunk', 'motorway'].forEach(cls => {
             if (cls === 'tertiary' && view.s < fullView().s * 1.6) return;
+            if (photos && view.s > 0.6 && cls !== 'motorway' && cls !== 'trunk') return;   // close up the photo shows the streets
             const lines = map.roads[cls] || [];
             g.strokeStyle = C[cls];
             g.lineWidth = widths[cls] * (zoomed ? 1.5 : 1);
@@ -316,15 +450,16 @@
         g.lineWidth = zoomed ? 2.5 : 1.8;
         g.setLineDash([6, 4]);
         g.beginPath();
-        map.rail.forEach(l => { if (vis(l)) tracePath(g, l.pts, false); });
+        if (roadsOver) map.rail.forEach(l => { if (vis(l)) tracePath(g, l.pts, false); });
         g.stroke();
         g.setLineDash([]);
+        g.globalAlpha = 1;
 
         // highway number shields
         g.font = '600 11px Outfit, "Segoe UI", sans-serif';
         g.textAlign = 'center'; g.textBaseline = 'middle';
         const drawn = [];
-        map.shields.forEach(sh => {
+        if (roadsOver) map.shields.forEach(sh => {
             const [sx, sy] = w2s(sh.x, sh.y);
             if (sx < -20 || sy < -20 || sx > W + 20 || sy > H + 20) return;
             // one shield per number in any 260 px stretch
@@ -351,7 +486,11 @@
                 const [sx, sy] = w2s(p.x, p.y);
                 if (sx < -60 || sy < -20 || sx > W + 60 || sy > H + 20) return;
                 g.font = p.r === 1 ? '600 13px Outfit, "Segoe UI", sans-serif' : '500 11px Outfit, "Segoe UI", sans-serif';
-                g.fillStyle = p.r === 1 ? C.label : C.label2;
+                if (photos) {
+                    g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,0.75)'; g.lineJoin = 'round';
+                    g.strokeText(p.n.toUpperCase(), sx, sy);
+                    g.fillStyle = p.r === 1 ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.75)';
+                } else g.fillStyle = p.r === 1 ? C.label : C.label2;
                 g.fillText(p.n.toUpperCase(), sx, sy);
             });
         }
@@ -525,6 +664,14 @@
             if (t >= deadline) endStage();
         }
         if (state === 'reveal' && t - revealAt > REVEAL_AUTO_MS) nextRound();
+        if (state === 'explore' && (explore.ax || explore.ay)) {
+            const len = Math.hypot(explore.ax, explore.ay) || 1;
+            const pxs = 650 * Math.min(1, len);
+            const from = anim ? anim.to : view;
+            const v = { cx: from.cx + explore.ax / len * pxs * dt / view.s, cy: from.cy - explore.ay / len * pxs * dt / view.s, s: from.s };
+            if (anim) { anim.to = v; } else setView(v);
+            clampExplore();
+        }
         drawFrame(t);
         updateHud(t);
     }
@@ -829,7 +976,36 @@
         } catch (e) { leaderboard = []; }
     }
 
+    // ---------- explore: look around the map freely ----------
+    const EXPLORE_MAX_S = 4;                 // most zoomed in: 4 screen px per metre
+    function startExplore() {
+        if (!map) { msg = mapError || 'Loading the map…'; renderPanel(); return; }
+        state = 'explore';
+        players = [];
+        explore = { ax: 0, ay: 0, drag: null };
+        msg = null;
+        banner(null);
+        renderPanel();
+    }
+    function clampExplore() {
+        const b = map.bounds;
+        const fix = v => { v.cx = Math.max(b.minx, Math.min(b.maxx, v.cx)); v.cy = Math.max(b.miny, Math.min(b.maxy, v.cy)); };
+        fix(view);
+        if (anim) fix(anim.to);
+        baseKey = '';
+    }
+    function exploreZoom(factor, sx, sy) {
+        const from = anim ? anim.to : view;
+        const s = Math.max(fullView().s, Math.min(EXPLORE_MAX_S, from.s * factor));
+        if (sx == null) { sx = W / 2; sy = H / 2; }
+        // keep the point under the mouse (or the centre) where it is
+        const wx = from.cx + (sx - W / 2) / from.s, wy = from.cy - (sy - H / 2) / from.s;
+        animateView({ cx: wx - (sx - W / 2) / s, cy: wy + (sy - H / 2) / s, s }, 220);
+        clampExplore();
+    }
+
     function backToLobby() {
+        explore = { ax: 0, ay: 0, drag: null };
         state = 'lobby';
         players = [];
         padSlot = {};
@@ -860,6 +1036,7 @@
     }
 
     function updateHud(t) {
+        updateAttribution();
         const inGame = !['lobby', 'end', 'name'].includes(state) && loc;
         const p1 = overlay.querySelector('#geo-p1'), p2 = overlay.querySelector('#geo-p2');
         p1.classList.toggle('hidden', !players.length);
@@ -890,6 +1067,7 @@
                    <span class="geo-name ${loc.question ? 'geo-question' : ''}">${esc(loc.question || loc.name)}</span>
                    <span class="geo-kind">${esc(kindLabel(loc))}</span>
                    <span class="geo-worth">${loc.points} pts</span>`
+                : state === 'explore' ? `<span class="geo-title">Explore</span><span class="geo-sub">Look around Ottawa</span>`
                 : `<span class="geo-title">GeoGame</span><span class="geo-sub">How well do you know Ottawa?</span>`;
         }
         const hint = overlay.querySelector('#geo-hint');
@@ -898,7 +1076,9 @@
                 : 'D-pad to aim (hold to go faster) · A to lock in')
             : state === 'reveal' ? 'Press A (or click) for the next place'
             : state === 'end' ? 'A: play again · SELECT: home'
-            : state === 'name' ? 'D-pad to pick letters · A to type · START when done' : '';
+            : state === 'name' ? 'D-pad to pick letters · A to type · START when done'
+            : state === 'explore' ? (inputKind === 'mouse' ? 'Drag to move · scroll to zoom · Done when finished'
+                : 'D-pad to move · A zoom in · B zoom out · START when done') : '';
         if (hint.textContent !== h) hint.textContent = h;
     }
 
@@ -930,6 +1110,8 @@
                         <b>1 Player</b><span>Mouse or controller</span></button>
                     <button class="geo-mode ${lobbyPick === 1 ? 'sel' : ''}" data-act="start" data-arg="2">
                         <b>2 Players</b><span>Two controllers, guess at the same time</span></button>
+                    <button class="geo-mode ${lobbyPick === 2 ? 'sel' : ''}" data-act="explore">
+                        <b>Explore</b><span>Look around the map, no timer</span></button>
                 </div>
                 ${lobbyPick === 1 ? `<div class="geo-join">${[1, 2].map(s => {
                     const ready = Object.values(padSlot).includes(s);
@@ -943,6 +1125,11 @@
                 ${msg || mapError || loading ? `<p class="geo-msg">${esc(msg || mapError || 'Loading the map…')}</p>` : ''}
                 <div class="geo-side-lb"><h3>Top scores (1 player)</h3>${leaderboardHtml()}</div>
                 <button class="geo-link" data-act="home">Back to home</button>`;
+        } else if (state === 'explore') {
+            html = `<div class="geo-explore-bar">
+                <button class="geo-btn geo-btn-2" data-act="zoomout">−</button>
+                <button class="geo-btn geo-btn-2" data-act="zoomin">+</button>
+                <button class="geo-btn" data-act="lobby">Done</button></div>`;
         } else if (state === 'reveal' && reveal) {
             html = `<div class="geo-reveal ${reveal.tone}">
                 <h3>${esc(reveal.title)}</h3>
@@ -976,7 +1163,8 @@
                 <button class="geo-link" data-act="skipname">No thank you</button>`;
         }
         panel.innerHTML = html;
-        panel.className = 'geo-panel' + (html ? '' : ' hidden') + (state === 'reveal' ? ' geo-panel-reveal' : '');
+        panel.className = 'geo-panel' + (html ? '' : ' hidden') + (state === 'reveal' ? ' geo-panel-reveal' : '') +
+            (state === 'explore' ? ' geo-panel-explore' : '');
     }
 
     function median(a) {
@@ -996,7 +1184,14 @@
                 renderPanel();
                 maybeStartTwo();
             }
-        } else if (act === 'home') {
+        } else if (act === 'explore') {
+            lobbyPick = 2;
+            if (source === 'mouse') inputKind = 'mouse';
+            startExplore();
+        } else if (act === 'zoomin') exploreZoom(2);
+        else if (act === 'zoomout') exploreZoom(0.5);
+        else if (act === 'lobby') backToLobby();
+        else if (act === 'home') {
             if (typeof goHome === 'function') goHome(); else closeGeoGame();
         } else if (act === 'next') nextRound();
         else if (act === 'again') backToLobby();
@@ -1033,6 +1228,7 @@
 
     function onAxes(d) {
         if (blocked(d)) return;
+        if (state === 'explore') { explore.ax = d.x || 0; explore.ay = d.y || 0; return; }
         const slot = slotFor(d.player);
         const p = players.find(q => q.slot === slot);
         if (!p) return;
@@ -1044,7 +1240,7 @@
         if (blocked(d)) return;
         if (state === 'lobby') {
             if (d.direction === 'left' || d.direction === 'right') {
-                lobbyPick = d.direction === 'left' ? 0 : 1;
+                lobbyPick = Math.max(0, Math.min(2, lobbyPick + (d.direction === 'left' ? -1 : 1)));
                 renderPanel();
             }
         } else if (state === 'name') {
@@ -1059,6 +1255,7 @@
 
     function confirmPress(player) {
         if (state === 'lobby') {
+            if (lobbyPick === 2) { inputKind = 'gamepad'; startExplore(); return; }
             if (lobbyPick === 0) {
                 // 1 player: whichever controller pressed is the player
                 padSlot = {};
@@ -1084,7 +1281,12 @@
     function onButton(d) {
         if (blocked(d)) return;
         if (d.action === 'select') {
-            if (!window.geoIsPlaying()) panelAction('home');
+            if (state === 'explore') backToLobby();
+            else if (!window.geoIsPlaying()) panelAction('home');
+            return;
+        }
+        if (state === 'explore') {
+            if (d.action === 'answer') exploreZoom(d.button_index === 2 ? 0.5 : 2);
             return;
         }
         if (d.action !== 'answer') return;
@@ -1100,6 +1302,7 @@
 
     function onStart(d) {
         if (blocked(d)) return;
+        if (state === 'explore') { backToLobby(); return; }
         if (state === 'name') { submitName(); return; }
         if (['map', 'zoom', 'steal', 'countdown'].includes(state)) return;
         confirmPress(d.player);
@@ -1134,11 +1337,18 @@
             else if (k === 'Backspace') typeKey('DEL');
             else if (k === 'Enter') submitName();
             else if (k === 'Escape') panelAction('skipname');
+        } else if (state === 'explore') {
+            const dirs = { ArrowLeft: ['ax', -1], ArrowRight: ['ax', 1], ArrowUp: ['ay', -1], ArrowDown: ['ay', 1] };
+            if (dirs[k]) explore[dirs[k][0]] = dirs[k][1];
+            else if (k === '+' || k === '=') exploreZoom(2);
+            else if (k === '-') exploreZoom(0.5);
+            else if (k === 'Escape' || k === 'Enter') backToLobby();
         } else if (state === 'lobby') {
             if (k === '1') panelAction('start', '1', 'keyboard');
             else if (k === '2') panelAction('start', '2', 'keyboard');
-            else if (k === 'ArrowLeft' || k === 'ArrowRight') { lobbyPick = k === 'ArrowLeft' ? 0 : 1; renderPanel(); }
-            else if (k === 'Enter') { if (lobbyPick === 0) { inputKind = 'mouse'; startGame(1); } }
+            else if (k === 'e') panelAction('explore', '', 'mouse');
+            else if (k === 'ArrowLeft' || k === 'ArrowRight') { lobbyPick = Math.max(0, Math.min(2, lobbyPick + (k === 'ArrowLeft' ? -1 : 1))); renderPanel(); }
+            else if (k === 'Enter') { if (lobbyPick === 0) { inputKind = 'mouse'; startGame(1); } else if (lobbyPick === 2) panelAction('explore', '', 'mouse'); }
             else if (k === 'Escape') panelAction('home');
         } else if (state === 'reveal') {
             if (k === 'Enter' || k === ' ') { if (now() - revealAt > 1200) nextRound(); }
@@ -1152,6 +1362,10 @@
     window.addEventListener('keyup', (e) => {
         if (!open) return;
         const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+        if (state === 'explore') {
+            if (k === 'ArrowLeft' || k === 'ArrowRight') explore.ax = 0;
+            if (k === 'ArrowUp' || k === 'ArrowDown') explore.ay = 0;
+        }
         if (KEYS[k]) {
             const [slot, axis, dir] = KEYS[k];
             const p = players.find(q => q.slot === slot);
@@ -1191,6 +1405,10 @@
             <div class="sp-help">The game plays the website list once it has at least ${st.min_website} places, unless "Use the trial location list" is on.
             Sync now (Question Bank) also downloads it.</div>
             ${rows}
+            <div class="sp-label" style="margin-top:12px">Aerial photos</div>
+            <div class="sp-help">${st.imagery && st.imagery.available
+                ? `Photo file found: zoom ${st.imagery.minzoom} to ${st.imagery.maxzoom}, ${Number(st.imagery.tiles).toLocaleString()} tiles${st.imagery.built ? ', built ' + esc(st.imagery.built) : ''}.<br><span style="opacity:.75">${esc(st.imagery.file || '')}</span>`
+                : 'No photo file found, so the drawn map is used. Put <b>ottawa_imagery.mbtiles</b> in ~/kiosk-maps on the Pi, or on a memory stick.'}</div>
             ${note ? `<div class="sp-help geo-set-note">${note}</div>` : ''}
             <div class="sp-field-control" style="margin-top:12px; gap:10px; display:flex; flex-wrap:wrap">
                 <button class="sp-btn" data-act="geo-sync">Download list from website</button>
@@ -1216,7 +1434,7 @@
         if (btn) { btn.disabled = true; btn.textContent = 'Working…'; }
         const r = await adminFetch(url, { method: 'POST' });
         const d = r.data || {};
-        if (d.status) geoAdminStatus = d.status;
+        if (d.status) geoAdminStatus = { ...d.status, imagery: geoAdminStatus && geoAdminStatus.imagery };
         const note = d.success ? `Loaded ${d.count} places.${(d.skipped_rows || []).length ? ' Skipped: ' + esc(d.skipped_rows.join('; ')) : ''}`
             : esc(d.error || 'Something went wrong.');
         const card = document.getElementById('geo-settings-card');
