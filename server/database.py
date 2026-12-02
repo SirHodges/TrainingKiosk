@@ -16,7 +16,7 @@ database hasn't had yet, in order. Each step is safe to run twice.
         images, players (OASIS), game sessions, richer answer log
     3 = settings sign-in log
     4 = question set on each answer
-    5 = GeoGame rebuilt: old geogame_* tables dropped, geo_guesses + geo_scores added
+    5 = GeoGame rebuilt: geo_guesses + geo_scores added (old geogame_* tables left, unused)
 
 To change the schema in future: add a new _migrate_to_N() function and add
 it to MIGRATIONS. Never edit an old migration once it has shipped.
@@ -319,12 +319,11 @@ def _migrate_to_4(db):
 def _migrate_to_5(db):
     """GeoGame rebuilt as its own module.
 
-    The old geogame_locations / geogame_history tables (never used by a game
-    screen) are dropped. Locations now live in JSON lists (data/geo/), like
-    question sets; the database only keeps what was played.
+    Locations now live in JSON lists (data/geo/), like question sets; the
+    database only keeps what was played. The old geogame_locations /
+    geogame_history tables are no longer used but are left in place, so a
+    kiosk switched back to an older version (v3.3) still starts.
     """
-    db.execute('DROP TABLE IF EXISTS geogame_history')
-    db.execute('DROP TABLE IF EXISTS geogame_locations')
 
     # One row per guess: what was asked, where the player clicked, how far off
     db.execute('''
