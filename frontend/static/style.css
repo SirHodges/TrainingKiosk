@@ -3534,3 +3534,5 @@ body.at-home .app-body { display: none; }
 /* Settings: Update from branch dropdown */
 .sp-branch { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; max-width: 420px; }
 .sp-branch-info { flex-basis: 100%; font-size: 0.85rem; color: var(--text-secondary); line-height: 1.4; }
+.sp-branch-warn { flex-basis: 100%; font-size: 0.85rem; color: #fbbf24; line-height: 1.5; }
+.sp-branch-warn code { font-size: 0.8rem; color: #fde68a; user-select: all; }

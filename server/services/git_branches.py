@@ -58,9 +58,23 @@ def list_branches():
     return branches
 
 
+INSTALLED_UPDATER = Path('/usr/local/bin/trainingkiosk-update')
+
+
+def updater_status():
+    """Update & Reboot runs a root-owned copy of scripts/update.sh (made by setup_pi.sh).
+    If that copy is older than the one in the code, branch choices can be ignored.
+    Returns True (same), False (out of date) or None (not a Pi / can't tell)."""
+    try:
+        return INSTALLED_UPDATER.read_bytes() == (Path(BASE_DIR) / 'scripts' / 'update.sh').read_bytes()
+    except OSError:
+        return None
+
+
 def status(refresh=False):
-    """Returns {branches, current, error, refreshed}. Never raises."""
-    result = {'branches': [], 'current': current(), 'error': None, 'refreshed': False}
+    """Returns {branches, current, error, refreshed, updater_current}. Never raises."""
+    result = {'branches': [], 'current': current(), 'error': None, 'refreshed': False,
+              'updater_current': updater_status()}
     if refresh:
         try:
             _git('fetch', '--prune', '--quiet', 'origin', timeout=40)

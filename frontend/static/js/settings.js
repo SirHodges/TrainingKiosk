@@ -1148,6 +1148,8 @@ function branchPickerHtml(spec, v) {
             `<option value="${escapeHtml(n)}" ${n === v ? 'selected' : ''}>${label(n)}</option>`).join('')}</select>
         <button class="sp-btn" data-act="branches-refresh" ${settingsBranchesBusy ? 'disabled' : ''}>Refresh list</button>
         <div class="sp-branch-info">${info}${picked && picked.subject ? `<br>Latest change: ${escapeHtml(picked.subject)}` : ''}</div>
+        ${settingsBranches && settingsBranches.updater_current === false ? `<div class="sp-branch-warn">⚠️ The installed updater is out of date and may ignore this choice.
+            On the Pi, run once:<br><code>sudo cp ~/TrainingKiosk/scripts/update.sh /usr/local/bin/trainingkiosk-update</code></div>` : ''}
     </div>`;
 }
 

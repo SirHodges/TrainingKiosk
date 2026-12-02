@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SkillPlayer - Video Learning</title>
-    <link rel="stylesheet" href="/static/style.css?v=20261202b">
+    <link rel="stylesheet" href="/static/style.css?v=20261202c">
     <link rel="stylesheet" href="/static/geogame.css?v=20261202a">
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
     <script>
@@ -23,6 +23,8 @@
 </head>
 
 <body class="at-home">
+    <!-- Version: bottom-right on every screen, home included (settings.js fills it from changelog.json) -->
+    <div id="version-label" class="version-label">v3.4</div>
     <div class="app-container">
         <!-- Home Screen: choose SkillPlayer or Quiz Challenge (mouse or gamepad) -->
         <div id="home-screen" class="home-screen">
@@ -512,11 +514,10 @@
                         <div class="log-entry system">> Ready...</div>
                     </div>
                 </div>
-                <div id="version-label" class="version-label">v3.4</div>
 
                 <script src="/static/socket.io.min.js"></script>
                 <!-- Module scripts (load order matters — dependencies first) -->
-                <script src="/static/js/settings.js?v=20261202b"></script>
+                <script src="/static/js/settings.js?v=20261202c"></script>
                 <script src="/static/js/audio.js?v=20261127c"></script>
                 <script src="/static/js/media.js?v=20261127c"></script>
                 <script src="/static/js/quiz.js?v=20261127c"></script>
