@@ -63,6 +63,12 @@
             z-index: 35; display: none; }
         body.xmas #xmas-snow { display: block; }
 
+        /* Quiz screens: festive title and big buttons */
+        body.xmas .quiz-logo h1 { background: linear-gradient(135deg, #ff6b6b 0%, #f5d48a 50%, #3ddc84 100%);
+            -webkit-background-clip: text; background-clip: text; }
+        body.xmas .quiz-btn-primary { background: linear-gradient(135deg, #b52a2d 0%, #d1393b 50%, #1e8a55 100%);
+            box-shadow: 0 4px 20px rgba(209, 57, 59, 0.4); }
+
         /* Idle controller guide */
         body.xmas #attract {
             background:
