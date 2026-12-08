@@ -222,6 +222,16 @@
     text-decoration: underline;
     cursor: pointer;
 }
+/* Controller focus: "Back to home" link and end-screen buttons */
+#geo-overlay .geo-link.sel {
+    color: #fff;
+    text-decoration: none;
+    padding: 8px 18px;
+    border: 3px solid #6c5ce7;
+    border-radius: 12px;
+    box-shadow: 0 0 0 5px rgba(108, 92, 231, 0.3);
+}
+#geo-overlay .geo-btn.sel { box-shadow: 0 0 0 5px rgba(108, 92, 231, 0.45); outline: 3px solid #fff; outline-offset: 2px; }
 #geo-overlay .geo-actions { display: flex; gap: 14px; justify-content: center; margin-top: 8px; }
 
 #geo-overlay .geo-reveal h3 { font-size: 1.6rem; }

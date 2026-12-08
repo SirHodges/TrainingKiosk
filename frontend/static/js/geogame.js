@@ -50,7 +50,10 @@
     let sessionId = '';
     let leaderboard = [], nameText = '', nameFocus = 0, nameScore = 0;
     let msg = null;                          // lobby message
-    let lobbyPick = 0;                       // 0 = 1 player, 1 = 2 players, 2 = explore the map
+    let lobbyPick = 0;                       // 0 = 1 player, 1 = 2 players, 2 = explore the map, 3 = back to home
+    let lobbyPickAbove = 0;                  // card to go back up to from "Back to home"
+    let endPick = 0;                         // end screen: 0 = play again, 1 = home
+    let startPressed = false, justOpened = false;   // START acts on release, only if pressed while we were open
     let explore = { ax: 0, ay: 0, drag: null };  // free look around the map
 
     const S = key => (typeof kioskSetting === 'function' ? kioskSetting(key) : undefined);
@@ -71,6 +74,10 @@
         padSlot = {};
         msg = null;
         state = 'lobby';
+        // The START press that opened us (from the home screen) must not also act when it is let go
+        startPressed = false;
+        justOpened = true;
+        setTimeout(() => { justOpened = false; }, 0);
         if (typeof socket !== 'undefined' && socket.connected) socket.emit('start_binding');
         const video = document.getElementById('video-player');
         if (video) { try { video.pause(); } catch (e) { } }
@@ -707,6 +714,7 @@
     }
 
     async function startGame(nPlayers) {
+        endPick = 0;
         if (!map) { msg = mapError || 'Loading the map…'; renderPanel(); return; }
         mode = nPlayers;
         msg = 'Getting locations…';
@@ -1072,11 +1080,11 @@
                 : `<span class="geo-title">GeoGame</span><span class="geo-sub">How well do you know Ottawa?</span>`;
         }
         const hint = overlay.querySelector('#geo-hint');
-        const h = state === 'lobby' ? (inputKind === 'mouse' ? 'Click a button to start · or press A on a controller' : 'D-pad ◀ ▶ to choose · A to start · SELECT for home')
+        const h = state === 'lobby' ? (inputKind === 'mouse' ? 'Click a button to start · or press A on a controller' : 'D-pad to choose · A to start · Hold START for home')
             : ['map', 'zoom', 'steal'].includes(state) ? (inputKind === 'mouse' && mode === 1 ? 'Move the mouse and click where it is'
-                : 'D-pad to aim (hold to go faster) · A to lock in')
+                : 'D-pad to aim (hold to go faster) · A to lock in · Hold START to quit')
             : state === 'reveal' ? 'Press A (or click) for the next place'
-            : state === 'end' ? 'A: play again · SELECT: home'
+            : state === 'end' ? 'D-pad to choose · A to confirm · Hold START for home'
             : state === 'name' ? 'D-pad to pick letters · A to type · START when done'
             : state === 'explore' ? (inputKind === 'mouse' ? 'Drag to move · scroll to zoom · Done when finished'
                 : 'D-pad to move · A zoom in · B zoom out · START when done') : '';
@@ -1125,7 +1133,7 @@
                 </ul>
                 ${msg || mapError || loading ? `<p class="geo-msg">${esc(msg || mapError || 'Loading the map…')}</p>` : ''}
                 <div class="geo-side-lb"><h3>Top scores (1 player)</h3>${leaderboardHtml()}</div>
-                <button class="geo-link" data-act="home">Back to home</button>`;
+                <button class="geo-link ${lobbyPick === 3 ? 'sel' : ''}" data-act="home">Back to home</button>`;
         } else if (state === 'explore') {
             html = `<div class="geo-explore-bar">
                 <button class="geo-btn geo-btn-2" data-act="zoomout">−</button>
@@ -1152,8 +1160,8 @@
                     </div>`).join('')}</div>
                 <div class="geo-side-lb"><h3>Top scores (1 player)</h3>${leaderboardHtml(mode === 1 ? players[0].score : 0)}</div>
                 <div class="geo-actions">
-                    <button class="geo-btn" data-act="again">Play again</button>
-                    <button class="geo-btn geo-btn-2" data-act="home">Home</button>
+                    <button class="geo-btn ${endPick === 0 ? 'sel' : 'geo-btn-2'}" data-act="again">Play again</button>
+                    <button class="geo-btn ${endPick === 1 ? 'sel' : 'geo-btn-2'}" data-act="home">Home</button>
                 </div>`;
         } else if (state === 'name') {
             html = `<h2>Top score: ${nameScore}!</h2>
@@ -1237,13 +1245,27 @@
         if (!p.ax && !p.ay) p.holdT = 0;
     }
 
+    // Lobby: left/right across the three cards, down to "Back to home", up to return to the cards
+    function lobbyMove(direction) {
+        if (lobbyPick === 3) {
+            if (direction === 'up') lobbyPick = lobbyPickAbove;
+        } else if (direction === 'left' || direction === 'right') {
+            lobbyPick = Math.max(0, Math.min(2, lobbyPick + (direction === 'left' ? -1 : 1)));
+        } else if (direction === 'down') {
+            lobbyPickAbove = lobbyPick;
+            lobbyPick = 3;
+        }
+        renderPanel();
+    }
+
     function onDpad(d) {
         if (blocked(d)) return;
         if (state === 'lobby') {
-            if (d.direction === 'left' || d.direction === 'right') {
-                lobbyPick = Math.max(0, Math.min(2, lobbyPick + (d.direction === 'left' ? -1 : 1)));
-                renderPanel();
-            }
+            lobbyMove(d.direction);
+        } else if (state === 'end') {
+            if (d.direction === 'left' || d.direction === 'up') endPick = 0;
+            if (d.direction === 'right' || d.direction === 'down') endPick = 1;
+            renderPanel();
         } else if (state === 'name') {
             const cols = 7;
             if (d.direction === 'left') nameFocus = Math.max(0, nameFocus - 1);
@@ -1256,6 +1278,7 @@
 
     function confirmPress(player) {
         if (state === 'lobby') {
+            if (lobbyPick === 3) { panelAction('home'); return; }
             if (lobbyPick === 2) { inputKind = 'gamepad'; startExplore(); return; }
             if (lobbyPick === 0) {
                 // 1 player: whichever controller pressed is the player
@@ -1273,7 +1296,7 @@
         } else if (state === 'reveal') {
             if (now() - revealAt > 1200) nextRound();
         } else if (state === 'end') {
-            backToLobby();
+            if (endPick === 1) panelAction('home'); else backToLobby();
         } else if (state === 'name') {
             typeKey(LETTERS[nameFocus]);
         }
@@ -1301,8 +1324,16 @@
         confirmPress(d.player);
     }
 
+    // START acts when it is let go after a short press; holding it is "go home" (homehold.js)
+    function onStartDown() {
+        startPressed = open && !justOpened;
+    }
+
     function onStart(d) {
-        if (blocked(d)) return;
+        const pressedHere = startPressed;
+        startPressed = false;
+        if (!pressedHere || blocked(d)) return;
+        if ((d.hold_duration_ms || 0) > 700) return;
         if (state === 'explore') { backToLobby(); return; }
         if (state === 'name') { submitName(); return; }
         if (['map', 'zoom', 'steal', 'countdown'].includes(state)) return;
@@ -1314,7 +1345,8 @@
         socket.on('gamepad_axes', onAxes);
         socket.on('gamepad_dpad', onDpad);
         socket.on('gamepad_button', onButton);
-        socket.on('gamepad_start_down', onStart);
+        socket.on('gamepad_start_down', onStartDown);
+        socket.on('gamepad_start_up', onStart);
     }
     wireSocket();
 
@@ -1348,13 +1380,15 @@
             if (k === '1') panelAction('start', '1', 'keyboard');
             else if (k === '2') panelAction('start', '2', 'keyboard');
             else if (k === 'e') panelAction('explore', '', 'mouse');
-            else if (k === 'ArrowLeft' || k === 'ArrowRight') { lobbyPick = Math.max(0, Math.min(2, lobbyPick + (k === 'ArrowLeft' ? -1 : 1))); renderPanel(); }
-            else if (k === 'Enter') { if (lobbyPick === 0) { inputKind = 'mouse'; startGame(1); } else if (lobbyPick === 2) panelAction('explore', '', 'mouse'); }
+            else if (k.startsWith('Arrow')) lobbyMove(k.slice(5).toLowerCase());
+            else if (k === 'Enter') { if (lobbyPick === 0) { inputKind = 'mouse'; startGame(1); } else if (lobbyPick === 2) panelAction('explore', '', 'mouse'); else if (lobbyPick === 3) panelAction('home'); }
             else if (k === 'Escape') panelAction('home');
         } else if (state === 'reveal') {
             if (k === 'Enter' || k === ' ') { if (now() - revealAt > 1200) nextRound(); }
         } else if (state === 'end') {
-            if (k === 'Enter') backToLobby();
+            if (k === 'ArrowLeft' || k === 'ArrowUp') { endPick = 0; renderPanel(); }
+            else if (k === 'ArrowRight' || k === 'ArrowDown') { endPick = 1; renderPanel(); }
+            else if (k === 'Enter') { if (endPick === 1) panelAction('home'); else backToLobby(); }
             else if (k === 'Escape') panelAction('home');
         }
         e.preventDefault();

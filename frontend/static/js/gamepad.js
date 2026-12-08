@@ -139,6 +139,9 @@ socket.on('gamepad_bound', (data) => {
 socket.on('gamepad_start_down', function (data) {
     clientLog('[StopHold] gamepad_start_down received! appMode:' + currentAppMode + ' gameActive:' + quizIsGameActive);
 
+    // Hold START = go home (homehold.js) - decided on the screen as it is right now
+    if (typeof homeHoldDown === 'function') homeHoldDown(data);
+
     if (typeof kioskGamepadIntercept === 'function' && kioskGamepadIntercept('start_down', data)) return;
 
     // START on the home screen opens the highlighted card
@@ -175,6 +178,7 @@ socket.on('gamepad_start_down', function (data) {
 
 socket.on('gamepad_start_up', function (data) {
     clientLog('[StopHold] gamepad_start_up received!');
+    if (typeof homeHoldUp === 'function') homeHoldUp();
     if (typeof kioskGamepadIntercept === 'function' && kioskGamepadIntercept('start_up', data)) return;
     // Cancel hold-to-start if on start screen
     const startScreen = document.getElementById('quiz-start-screen');
