@@ -316,3 +316,6 @@
 #geo-overlay .geo-name.geo-question { font-size: 1.6rem; font-weight: 600; max-width: 60vw; }
 #geo-overlay .geo-answer { margin-top: 6px; font-size: 1.15rem; }
 #geo-overlay .geo-answer b { color: #22c55e; }
+
+/* Controller guide in the lobby */
+#geo-overlay .geo-guide { margin: 4px auto 10px; padding: 10px 16px; border: 1px solid #2a2a4a; border-radius: 14px; background: rgba(10, 10, 30, 0.5); }

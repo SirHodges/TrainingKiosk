@@ -3536,3 +3536,14 @@ body.at-home .app-body { display: none; }
 .sp-branch-info { flex-basis: 100%; font-size: 0.85rem; color: var(--text-secondary); line-height: 1.4; }
 .sp-branch-warn { flex-basis: 100%; font-size: 0.85rem; color: #fbbf24; line-height: 1.5; }
 .sp-branch-warn code { font-size: 0.8rem; color: #fde68a; user-select: all; }
+
+/* ---------- Controller guide (controllerguide.js) ---------- */
+body.at-home .home-screen { gap: 32px; }
+.home-guide {
+    padding: 14px 28px;
+    border: 1px solid var(--border-color);
+    border-radius: 18px;
+    background: rgba(22, 33, 62, 0.6);
+}
+.home-guide:empty { display: none; }
+.quiz-guide { margin: 10px auto 18px; }

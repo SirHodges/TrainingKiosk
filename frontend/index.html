@@ -5,8 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SkillPlayer - Video Learning</title>
-    <link rel="stylesheet" href="/static/style.css?v=20261202c">
-    <link rel="stylesheet" href="/static/geogame.css?v=20261208a">
+    <link rel="stylesheet" href="/static/style.css?v=20261208a">
+    <link rel="stylesheet" href="/static/geogame.css?v=20261208b">
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
     <script>
     // Temporary: capture all JS errors for debugging
@@ -72,13 +72,9 @@
                 </button>
             </div>
 
-            <div class="home-hint">
-                <span class="home-key">&#9664; &#9654;</span> to choose
-                <span class="home-dot">&middot;</span>
-                press <span class="home-key">A</span> or <span class="home-key">START</span>
-                <span class="home-dot">&middot;</span>
-                or click
-            </div>
+            <!-- Controller guide (controllerguide.js, filled in by home.js) -->
+            <div id="home-guide" class="home-guide"></div>
+            <div class="home-hint">Using the mouse? Just click. <span class="home-fr">/ Avec la souris, cliquez.</span></div>
         </div>
 
         <!-- Slim bar shown inside an activity: back to Home -->
@@ -257,11 +253,9 @@
                     <!-- Gamepad Binding Screen -->
                     <div id="quiz-binding-screen" class="quiz-screen">
                         <div class="binding-container">
-                            <div class="binding-icon">
-                                <img src="/static/ui_gamepad_clean.png" alt="Gamepad"
-                                    style="width: 120px; height: auto;">
-                            </div>
                             <h2 class="binding-title">Press Any Button to Start</h2>
+                            <!-- How to answer with the controller (controllerguide.js, filled in by home.js) -->
+                            <div id="quiz-guide" class="quiz-guide"></div>
                             <p class="binding-subtitle">The first gamepad to press will control this quiz</p>
                             <p id="binding-status-text" class="binding-status"
                                 style="margin-bottom: 20px; color: yellow;">Waiting for gamepads...</p>
@@ -524,14 +518,16 @@
                 <script src="/static/js/leaderboard.js?v=20261127c"></script>
                 <script src="/static/js/gamepad.js?v=20261208a"></script>
                 <script src="/static/js/app.js?v=20261127c"></script>
-                <script src="/static/js/home.js?v=20261202a"></script>
+                <script src="/static/js/controllerguide.js?v=20261208a"></script>
+    <script src="/static/js/home.js?v=20261208a"></script>
     <script src="/static/js/homehold.js?v=20261208a"></script>
+    <script src="/static/js/attract.js?v=20261208a"></script>
                 <script src="/static/js/idle.js?v=20261202a"></script>
-                <script src="/static/js/konami.js?v=20261202a"></script>
+                <script src="/static/js/konami.js?v=20261208a"></script>
                 <script src="/static/js/asteroids.js?v=20261126h"></script>
                 <script src="/static/js/nameentry.js?v=20261127c"></script>
                 <!-- GeoGame: its own module, loaded last so nothing else depends on it -->
-                <script src="/static/js/geogame.js?v=20261208a"></script>
+                <script src="/static/js/geogame.js?v=20261208b"></script>
         </div> <!-- end app-body -->
     </div> <!-- end app-container -->
 </body>

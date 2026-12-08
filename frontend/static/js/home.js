@@ -98,6 +98,32 @@ document.addEventListener('keydown', (e) => {
     }
 });
 
+// Controller guides (controllerguide.js): home screen strip and the quiz's "Press any button" screen
+function homeFillGuides() {
+    if (typeof ControllerGuide === 'undefined') return;
+    const home = document.getElementById('home-guide');
+    if (home) home.innerHTML = ControllerGuide.panel({
+        compact: true,
+        rows: [
+            { key: 'dpad', text: 'to pick an activity', fr: 'Croix directionnelle : choisir une activité' },
+            { key: 'A', text: 'to open it', fr: 'A (bouton de droite) : ouvrir' },
+            { key: 'start', label: 'Hold <b>START</b>', text: 'to come back here any time', fr: 'Maintenez START : revenir ici' },
+        ],
+    });
+    const quiz = document.getElementById('quiz-guide');
+    if (quiz) quiz.innerHTML = ControllerGuide.panel({
+        title: 'Each button answers the spot it sits in',
+        rows: [
+            { key: 'X', text: 'top answer', fr: 'X (haut) : réponse du haut' },
+            { key: 'Y', text: 'left answer', fr: 'Y (gauche) : réponse de gauche' },
+            { key: 'A', text: 'right answer', fr: 'A (droite) : réponse de droite' },
+            { key: 'B', text: 'bottom answer', fr: 'B (bas) : réponse du bas' },
+            { key: 'start', label: 'Hold <b>START</b>', text: 'to stop', fr: 'Maintenez START : arrêter' },
+        ],
+    });
+}
+homeFillGuides();
+
 // Start on the home screen
 currentAppMode = 'home';
 document.body.classList.add('at-home');

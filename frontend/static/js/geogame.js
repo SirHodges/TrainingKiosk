@@ -1126,6 +1126,14 @@
                     const ready = Object.values(padSlot).includes(s);
                     return `<span class="${ready ? 'ok' : ''}" style="--c:${PLAYER_COLORS[s]}">P${s} ${ready ? 'ready' : '· press A'}</span>`;
                 }).join('')}</div>` : ''}
+                ${typeof ControllerGuide !== 'undefined' ? `<div class="geo-guide">${ControllerGuide.panel({
+                    compact: true,
+                    rows: [
+                        { key: 'dpad', text: 'to aim at the place (hold to go faster)', fr: 'Croix : viser le lieu' },
+                        { key: 'A', text: 'to lock in your guess', fr: 'A (bouton de droite) : valider' },
+                        { key: 'start', label: 'Hold <b>START</b>', text: 'to quit to home', fr: 'Maintenez START : accueil' },
+                    ],
+                })}</div>` : ''}
                 <ul class="geo-rules">
                     <li><b>Direct hit</b> (within ${fmtDist(S('geo.hit_radius_m'))}): full points</li>
                     <li><b>Close</b> (within ${fmtDist(S('geo.near_radius_m'))}): a zoomed-in second chance</li>
