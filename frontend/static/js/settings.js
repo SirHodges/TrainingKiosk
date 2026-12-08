@@ -16,6 +16,7 @@ const SETTINGS_DEFAULTS = {
     'kiosk.idle_pdf_minutes': 10,
     'kiosk.idle_warning_seconds': 15,
     'kiosk.asteroids_enabled': true,
+    'kiosk.christmas_cheer': false,
     'kiosk.volume_percent': 50,
     'quiz.round_seconds': 60,
     'quiz.max_seconds': 120,
@@ -83,6 +84,9 @@ function applyKioskSettings(prev) {
 
     const title = document.querySelector('.home-title');
     if (title) title.textContent = kioskSetting('kiosk.home_title');
+
+    // Holiday theme (christmas.js)
+    if (typeof christmasApply === 'function') christmasApply(!!kioskSetting('kiosk.christmas_cheer'));
 
     // Volume: only when it changes, so it doesn't undo the slider on every save
     if (changed('kiosk.volume_percent')) {

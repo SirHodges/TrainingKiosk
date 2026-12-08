@@ -62,6 +62,9 @@ SCHEMA = [
              min=5, max=60, unit='s'),
     _setting('kiosk.asteroids_enabled', 'bool', True, 'Hidden Asteroids game',
              'The Konami code on a controller opens it.'),
+    _setting('kiosk.christmas_cheer', 'bool', False, 'Christmas cheer',
+             'Holiday theme: falling snow, twinkling lights, a Santa hat and red, green and gold colours. '
+             'Turn it off after the holidays.'),
     _setting('kiosk.volume_percent', 'int', 50, 'Sound volume',
              'Starting volume for quiz sounds.', min=0, max=100, unit='%'),
 
