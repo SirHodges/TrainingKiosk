@@ -1129,7 +1129,7 @@
                 ${typeof ControllerGuide !== 'undefined' ? `<div class="geo-guide">${ControllerGuide.panel({
                     compact: true,
                     rows: [
-                        { key: 'dpad', text: 'to aim at the place (hold to go faster)', fr: 'Croix : viser le lieu' },
+                        { key: 'dpad', text: 'to aim at the place', fr: 'Croix : viser le lieu' },
                         { key: 'A', text: 'to lock in your guess', fr: 'A (bouton de droite) : valider' },
                         { key: 'start', label: 'Hold <b>START</b>', text: 'to quit to home', fr: 'Maintenez START : accueil' },
                     ],

@@ -35,10 +35,11 @@ function homeHoldBuild() {
     const style = document.createElement('style');
     style.textContent = `
         #home-hold { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
-            pointer-events: none; z-index: 100000; opacity: 0; transition: opacity 0.15s; }
+            pointer-events: none; z-index: 100000; opacity: 0; transition: opacity 0.15s;
+            background: rgba(0, 0, 0, 0.55); }
         #home-hold.show { opacity: 1; }
         #home-hold .hh-box { display: flex; flex-direction: column; align-items: center; gap: 14px;
-            padding: 28px 40px; border-radius: 24px; background: rgba(10, 10, 30, 0.88);
+            padding: 28px 40px; border-radius: 24px; background: #0f0f24;
             border: 2px solid #6c5ce7; box-shadow: 0 10px 40px rgba(0,0,0,0.5);
             font-family: 'Outfit', 'Segoe UI', sans-serif; color: #fff; text-align: center; }
         #home-hold svg { width: 120px; height: 120px; transform: rotate(-90deg); }

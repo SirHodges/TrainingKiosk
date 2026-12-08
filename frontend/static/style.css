@@ -3547,3 +3547,4 @@ body.at-home .home-screen { gap: 32px; }
 }
 .home-guide:empty { display: none; }
 .quiz-guide { margin: 10px auto 18px; }
+.binding-container .quiz-guide ~ .binding-pulse { display: none; }

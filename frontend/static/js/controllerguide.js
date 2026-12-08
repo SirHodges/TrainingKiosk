@@ -62,7 +62,7 @@
             ${hl.has(part) ? ring(`<rect x="${cx - 24}" y="${88}" width="48" height="22" rx="11" transform="rotate(-25 ${cx} 99)"/>`) : ''}
             <rect x="${cx - 16}" y="93" width="32" height="12" rx="6" transform="rotate(-25 ${cx} 99)"
                 fill="${dim(part) ? '#5a5a6a' : '#3a3a4a'}"/>
-            <text x="${cx}" y="128" text-anchor="middle" font-size="12" font-weight="700" letter-spacing="1"
+            <text x="${cx}" y="128" text-anchor="middle" font-size="11" font-weight="700" letter-spacing="0.5"
                 fill="${dim(part) ? '#8a8a99' : '#2a2a3a'}" font-family="Outfit, Segoe UI, sans-serif">${label}</text>`;
 
         return `<svg viewBox="0 0 400 190" xmlns="http://www.w3.org/2000/svg" role="img"
@@ -77,8 +77,8 @@
                 <rect x="83" y="58" width="24" height="70" rx="4"/>
                 <rect x="60" y="81" width="70" height="24" rx="4"/>
             </g>
-            ${pill(172, 'SELECT', 'select')}
-            ${pill(222, 'START', 'start')}
+            ${pill(162, 'SELECT', 'select')}
+            ${pill(234, 'START', 'start')}
             ${face}
         </svg>`;
     }
