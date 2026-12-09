@@ -60,8 +60,6 @@ function kioskSwallowNextButton() {
 
 // Called first in each gamepad handler (gamepad.js). Returns true if the event is used up here.
 function kioskGamepadIntercept(type, data) {
-    // The idle controller guide (attract.js) was showing: this press just closes it
-    if (typeof attractSwallow === 'function' && attractSwallow()) return true;
     // Settings code entry / settings page open: they read the controllers themselves
     if (typeof settingsIsOpen === 'function' && settingsIsOpen()) return true;
     // START/SELECT pressed as part of the SELECT + START settings combo: no normal action

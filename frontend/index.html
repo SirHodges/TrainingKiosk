@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SkillPlayer - Video Learning</title>
-    <link rel="stylesheet" href="/static/style.css?v=20261208b">
+    <link rel="stylesheet" href="/static/style.css?v=20261209a">
     <link rel="stylesheet" href="/static/geogame.css?v=20261208b">
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
     <script>
@@ -72,9 +72,14 @@
                 </button>
             </div>
 
-            <!-- Controller guide (controllerguide.js, filled in by home.js) -->
-            <div id="home-guide" class="home-guide"></div>
-            <div class="home-hint">Using the mouse? Just click. <span class="home-fr">/ Avec la souris, cliquez.</span></div>
+            <!-- Bottom row: Quiz Challenge top scores (homeboard.js) + controller guide (controllerguide.js, filled in by home.js) -->
+            <div class="home-bottom">
+                <div id="home-board" class="home-board"></div>
+                <div class="home-help">
+                    <div id="home-guide" class="home-guide"></div>
+                    <div class="home-hint">Using the mouse? Just click. <span class="home-fr">/ Avec la souris, cliquez.</span></div>
+                </div>
+            </div>
         </div>
 
         <!-- Slim bar shown inside an activity: back to Home -->
@@ -519,12 +524,12 @@
                 <script src="/static/js/gamepad.js?v=20261208a"></script>
                 <script src="/static/js/app.js?v=20261127c"></script>
                 <script src="/static/js/controllerguide.js?v=20261208b"></script>
-    <script src="/static/js/home.js?v=20261208a"></script>
+    <script src="/static/js/home.js?v=20261209a"></script>
     <script src="/static/js/homehold.js?v=20261208b"></script>
-    <script src="/static/js/attract.js?v=20261208a"></script>
-    <script src="/static/js/christmas.js?v=20261208b"></script>
+    <script src="/static/js/homeboard.js?v=20261209a"></script>
+    <script src="/static/js/christmas.js?v=20261209a"></script>
                 <script src="/static/js/idle.js?v=20261202a"></script>
-                <script src="/static/js/konami.js?v=20261208a"></script>
+                <script src="/static/js/konami.js?v=20261209a"></script>
                 <script src="/static/js/asteroids.js?v=20261126h"></script>
                 <script src="/static/js/nameentry.js?v=20261127c"></script>
                 <!-- GeoGame: its own module, loaded last so nothing else depends on it -->

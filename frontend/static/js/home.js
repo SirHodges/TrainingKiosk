@@ -48,6 +48,7 @@ function goHome() {
     currentAppMode = 'home';
     document.body.classList.add('at-home');
     homeSelect(homeSelectedIndex);
+    if (typeof homeBoardRefresh === 'function') homeBoardRefresh();   // show any new top score
 }
 
 // SELECT on the controller goes home, except mid-game

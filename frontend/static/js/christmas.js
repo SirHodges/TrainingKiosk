@@ -68,15 +68,7 @@
             -webkit-background-clip: text; background-clip: text; }
         body.xmas .quiz-btn-primary { background: linear-gradient(135deg, #b52a2d 0%, #d1393b 50%, #1e8a55 100%);
             box-shadow: 0 4px 20px rgba(209, 57, 59, 0.4); }
-
-        /* Idle controller guide */
-        body.xmas #attract {
-            background:
-                radial-gradient(ellipse at 20% 10%, rgba(209, 57, 59, 0.35) 0%, transparent 55%),
-                radial-gradient(ellipse at 80% 10%, rgba(34, 139, 84, 0.35) 0%, transparent 55%),
-                #0b1210;
-        }
-        body.xmas #attract .at-fr { color: #7fd1a0; }`;
+        body.xmas .home-board { border-color: rgba(245, 212, 138, 0.35); background: rgba(40, 14, 16, 0.55); }`;
 
     const HAT = `<svg class="xmas-hat" viewBox="0 0 100 80" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <path d="M14 62 C 22 30, 48 6, 78 14 C 70 22, 66 34, 70 46 C 54 50, 34 56, 14 62 Z" fill="#d1393b"/>

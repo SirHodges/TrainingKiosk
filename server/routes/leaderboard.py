@@ -51,7 +51,8 @@ def get_leaderboard():
     with get_db() as db:
         scores = get_top_scores(db)
         
-    return jsonify({'success': True, 'scores': scores})
+    return jsonify({'success': True, 'scores': scores,
+                    'expiry_days': int(settings_store.get('leaderboard.expiry_days'))})
 
 @leaderboard_bp.route('/check', methods=['POST'])
 def check_score():

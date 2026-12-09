@@ -1,5 +1,10 @@
 [
     {
+        "version": "3.5",
+        "date": "2026-12-09",
+        "desc": "Home screen: Quiz Challenge top scores shown beside the controller guide, with the score to beat. The idle full-screen controller guide was removed so the three activities always show. Controller guides on the home screen, before each game, and hold START to go home."
+    },
+    {
         "version": "3.4",
         "date": "2026-12-02",
         "desc": "GeoGame: find places on an offline map of Ottawa (Kanata to Orléans to Findlay Creek), 1 player (mouse or controller) or 2 players at once. Near misses get a zoomed-in second chance; in 2 players a missed second chance can be stolen. Own leaderboard and Settings > GeoGame. Old unused GeoGame leftovers removed."
