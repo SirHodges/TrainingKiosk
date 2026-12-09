@@ -1,0 +1,2 @@
+# Training Kiosk: mount USB memory sticks ourselves (kiosk-usb-mount@.service)
+ACTION=="add", SUBSYSTEM=="block", ENV{ID_BUS}=="usb", ENV{ID_FS_USAGE}=="filesystem", TAG+="systemd", ENV{SYSTEMD_WANTS}+="kiosk-usb-mount@%k.service"

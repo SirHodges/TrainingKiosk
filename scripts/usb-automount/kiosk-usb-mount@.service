@@ -1,0 +1,10 @@
+[Unit]
+Description=Training Kiosk memory stick %i
+BindsTo=dev-%i.device
+After=dev-%i.device
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/kiosk-usb-mount add %i
+ExecStop=/usr/local/bin/kiosk-usb-mount remove %i

@@ -1,5 +1,10 @@
 [
     {
+        "version": "4.2",
+        "date": "2026-12-09",
+        "desc": "SkillPlayer: topic icons and file buttons fixed (they used a made-up ID instead of the real folder name; names with spaces, brackets or apostrophes now work). Memory sticks are mounted by the kiosk itself (scripts/usb-automount): no desktop popups over the kiosk, and NTFS sticks not safely removed from Windows open read-only instead of failing."
+    },
+    {
         "version": "4.1",
         "date": "2026-12-09",
         "desc": "Quiet lobby sound effects made in code (sfx.js): menu moves, quiz countdown, wrong answers, skips, streaks, steals, time's up, leaderboard fanfare, GeoGame countdown/lock-in/hit/near/miss, Asteroids, secret code. Settings > Kiosk > Sound effects switch. Chromium now starts with --autoplay-policy=no-user-gesture-required so sounds play for controller-only players."

@@ -108,6 +108,10 @@ Exec=chromium --autoplay-policy=no-user-gesture-required --password-store=basic 
 X-GNOME-Autostart-enabled=true
 EOF
 
+# 5b. Memory sticks: the kiosk mounts them itself (no desktop popups; NTFS sticks
+#     that weren't safely removed from Windows open read-only instead of failing)
+bash "$(dirname "$0")/usb-automount/install.sh"
+
 # 6. Start the service now
 echo "Starting the backend service..."
 sudo systemctl start trainingkiosk.service

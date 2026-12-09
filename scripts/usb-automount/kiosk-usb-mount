@@ -1,0 +1,69 @@
+#!/bin/bash
+# kiosk-usb-mount add|remove <kernel name, e.g. sda1>
+#
+# Mounts memory sticks for the Training Kiosk at /media/paramedictraining/<LABEL>,
+# the same place the desktop used to put them, so SkillPlayer, question and
+# GeoGame stick features keep working. Replaces the desktop automounter, which
+# showed error popups over the kiosk.
+#   FAT32 / exFAT : normal mount
+#   NTFS          : normal mount; if Windows left it "not safely removed" (dirty)
+#                   or hibernated, mount READ-ONLY with ntfs-3g instead of failing
+# Started by udev through kiosk-usb-mount@.service; logs go to the journal
+# (journalctl -t kiosk-usb).
+
+set -u
+ACTION="${1:-}"
+DEV="${2:-}"
+NODE="/dev/$DEV"
+BASE=/media/paramedictraining
+STATE="/run/kiosk-usb-$DEV"
+OWNER=paramedictraining
+UID_N=$(id -u "$OWNER" 2>/dev/null || echo 1000)
+GID_N=$(id -g "$OWNER" 2>/dev/null || echo 1000)
+
+log() { logger -t kiosk-usb "$*"; }
+
+case "$ACTION" in
+add)
+    FSTYPE=$(blkid -o value -s TYPE "$NODE" 2>/dev/null)
+    LABEL=$(blkid -o value -s LABEL "$NODE" 2>/dev/null)
+    [ -z "$FSTYPE" ] && { log "$DEV: no filesystem, ignored"; exit 0; }
+    NAME="${LABEL:-$DEV}"
+    NAME="${NAME//\//_}"
+    MP="$BASE/$NAME"
+    if mountpoint -q "$MP"; then MP="$BASE/${NAME}_$DEV"; fi
+    mkdir -p "$MP"
+    OWN="uid=$UID_N,gid=$GID_N"
+    case "$FSTYPE" in
+        vfat|exfat)
+            mount -t "$FSTYPE" -o "$OWN,umask=022,noatime" "$NODE" "$MP"; RC=$? ;;
+        ntfs)
+            mount -t ntfs3 -o "$OWN,noatime" "$NODE" "$MP"; RC=$?
+            if [ $RC -ne 0 ]; then
+                log "$DEV: NTFS not cleanly removed from Windows, mounting read-only"
+                mount -t ntfs-3g -o "ro,$OWN" "$NODE" "$MP"; RC=$?
+            fi ;;
+        *)
+            mount -o ro "$NODE" "$MP"; RC=$? ;;
+    esac
+    if [ $RC -ne 0 ]; then
+        rmdir "$MP" 2>/dev/null
+        log "$DEV: could not mount ($FSTYPE)"
+        exit 1
+    fi
+    echo "$MP" > "$STATE"
+    log "$DEV: mounted $FSTYPE '$LABEL' at $MP ($(findmnt -n -o OPTIONS "$MP" | cut -d, -f1))"
+    ;;
+remove)
+    MP=$(cat "$STATE" 2>/dev/null)
+    if [ -n "$MP" ]; then
+        umount -l "$MP" 2>/dev/null
+        rmdir "$MP" 2>/dev/null
+        rm -f "$STATE"
+        log "$DEV: removed, unmounted $MP"
+    fi
+    ;;
+*)
+    echo "usage: $0 add|remove sdXN" >&2; exit 2 ;;
+esac
+exit 0

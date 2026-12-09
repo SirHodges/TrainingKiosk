@@ -23,6 +23,16 @@ const categoryTitle = document.getElementById('category-title');
 // SkillPlayer Functions
 // ===========================================
 
+// Folder and file names come straight from the content stick, so they can hold
+// spaces, brackets, apostrophes or accents. Always build URLs with spPath() and
+// put names in HTML with spEsc(); clicks are handled from data-* attributes.
+function spEsc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function spPath(...parts) {
+    return parts.map(p => encodeURIComponent(p)).join('/');
+}
+
 // Select a category
 function selectCategory(category) {
     currentCategory = category;
@@ -62,30 +72,31 @@ function selectCategory(category) {
 // Load skills on page load
 async function loadSkills() {
     try {
-        const response = await fetch(`/api/media/${currentCategory}/skills`);
+        const response = await fetch(`/api/media/${spPath(currentCategory)}/skills`);
         const skills = await response.json();
 
         if (skills.length === 0) {
             skillsList.innerHTML = `
                         <li class="empty-message">
                             <span>No items found <span class="bi-fri">/ Aucun élément</span></span>
-                            <small>Add folders to content/${currentCategory}/</small>
+                            <small>Add folders to content/${spEsc(currentCategory)}/</small>
                         </li>
                     `;
             return;
         }
 
+        // skill.name is the real folder name; skill.id is only a lowercase label
         skillsList.innerHTML = skills.map(skill => {
             const iconHtml = skill.logo
-                ? `<img src="/api/media/file/${currentCategory}/${skill.id}/${skill.logo}" class="skill-logo" alt="${skill.name}">`
+                ? `<img src="/api/media/file/${spPath(currentCategory, skill.name, skill.logo)}" class="skill-logo" alt="">`
                 : '<span class="skill-icon">📚</span>';
             const newBadge = skill.is_new ? '<span class="new-badge">NEW · NOUVEAU</span>' : '';
 
             return `
                     <li>
-                        <button class="skill-btn" data-skill="${skill.id}" onclick="selectSkill('${skill.id}', '${skill.name}')">
+                        <button class="skill-btn" data-skill="${spEsc(skill.name)}">
                             ${iconHtml}
-                            <span class="skill-name">${skill.name}</span>
+                            <span class="skill-name">${spEsc(skill.name)}</span>
                             ${newBadge}
                         </button>
                     </li>
@@ -97,9 +108,11 @@ async function loadSkills() {
     }
 }
 
-// Select a skill and load its content
-async function selectSkill(skillId, skillName) {
-    currentSkill = skillId;
+// Select a skill and load its content. skillFolder is the folder name on the stick.
+async function selectSkill(skillFolder, skillName) {
+    const skillId = skillFolder;
+    skillName = skillName || skillFolder;
+    currentSkill = skillFolder;
 
     // Stop current content and reset player
     videoPlayer.pause();
@@ -129,7 +142,7 @@ async function selectSkill(skillId, skillName) {
 
     // Load content for this skill
     try {
-        const response = await fetch(`/api/media/${currentCategory}/${skillId}/files`);
+        const response = await fetch(`/api/media/${spPath(currentCategory, skillFolder)}/files`);
         const files = await response.json();
 
         if (files.length === 0) {
@@ -153,10 +166,11 @@ async function selectSkill(skillId, skillName) {
             const icon = file.type === 'pdf' ? pdfIcon : videoIcon;
             const newBadge = file.is_new ? '<span class="new-badge">NEW · NOUVEAU</span>' : '';
             return `
-                    <button class="video-card" onclick="playContent(event, '${file.category}', '${file.skill}', '${file.filename}', '${file.name.replace(/'/g, "\\'")}', '${file.type}')">
+                    <button class="video-card" data-category="${spEsc(file.category)}" data-skill="${spEsc(file.skill)}"
+                        data-file="${spEsc(file.filename)}" data-title="${spEsc(file.name)}" data-type="${spEsc(file.type)}">
                         <div class="video-card-icon">${icon}</div>
                         <div class="video-card-info">
-                            <span class="video-name">${file.name} ${newBadge}</span>
+                            <span class="video-name">${spEsc(file.name)} ${newBadge}</span>
                         </div>
                     </button>
                 `}).join('');
@@ -169,6 +183,7 @@ async function selectSkill(skillId, skillName) {
 
 // Play a video or show PDF
 function playContent(evt, category, skill, filename, title, type) {
+    const card = evt && (evt.currentTarget || evt.target) ? (evt.currentTarget || evt.target).closest('.video-card') : null;
     currentContent = { category, skill, filename, title, type };
     if (typeof kioskEvent === 'function') kioskEvent('media_play', 'skillplayer', { type, category, skill, file: filename, title });
 
@@ -176,13 +191,13 @@ function playContent(evt, category, skill, filename, title, type) {
     document.querySelectorAll('.video-card').forEach(card => {
         card.classList.remove('active');
     });
-    evt.currentTarget.classList.add('active');
+    if (card) card.classList.add('active');
 
     // Hide placeholder
     videoPlaceholder.style.display = 'none';
 
     // Set source url
-    const contentUrl = `/api/media/file/${category}/${skill}/${filename}`;
+    const contentUrl = `/api/media/file/${spPath(category, skill, filename)}`;
     videoTitle.textContent = title;
 
     if (type === 'pdf') {
@@ -245,9 +260,25 @@ async function loadCategories() {
         categoryTabs.innerHTML = categories.map(cat => {
             const isActive = cat.name === currentCategory ? 'active' : '';
             const newBadge = cat.is_new ? '<span class="new-badge">NEW · NOUVEAU</span>' : '';
-            return `<button class="category-tab ${isActive}" data-category="${cat.name}" onclick="selectCategory('${cat.name}')">${cat.name} ${newBadge}</button>`;
+            return `<button class="category-tab ${isActive}" data-category="${spEsc(cat.name)}">${spEsc(cat.name)} ${newBadge}</button>`;
         }).join('');
     } catch (error) {
         console.error('Error loading categories:', error);
     }
 }
+
+// Clicks for the lists above (data-* attributes, so any folder or file name is safe)
+document.addEventListener('click', (e) => {
+    const skillBtn = e.target.closest('.skill-btn');
+    if (skillBtn && skillsList && skillsList.contains(skillBtn)) {
+        selectSkill(skillBtn.dataset.skill, skillBtn.dataset.skill);
+        return;
+    }
+    const card = e.target.closest('.video-card');
+    if (card && videosGrid && videosGrid.contains(card)) {
+        playContent({ currentTarget: card }, card.dataset.category, card.dataset.skill, card.dataset.file, card.dataset.title, card.dataset.type);
+        return;
+    }
+    const tab = e.target.closest('.category-tab');
+    if (tab && tab.dataset.category) selectCategory(tab.dataset.category);
+});
