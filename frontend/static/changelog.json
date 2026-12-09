@@ -1,5 +1,10 @@
 [
     {
+        "version": "3.7",
+        "date": "2026-12-09",
+        "desc": "GeoGame merged into main as a beta: BETA stamp on its home tile and in its lobby."
+    },
+    {
         "version": "3.6",
         "date": "2026-12-09",
         "desc": "Canadian French added alongside the English on player screens: Quiz Challenge (rules, controller pairing, in-game messages, streaks, end screen, name entry, leaderboard), SkillPlayer messages, and GeoGame (lobby, rounds, results, end screen, name entry). Settings stay English."

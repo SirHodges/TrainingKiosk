@@ -323,3 +323,5 @@
 #geo-overlay .geo-mode .geo-mode-fr { font-style: italic; color: #8a8aa0; font-size: 0.85rem; }
 #geo-overlay .geo-rules .bi-fr { font-size: 0.85em; }
 #geo-overlay #geo-hint .bi-fr { font-size: 0.85em; }
+#geo-overlay .geo-beta { display: inline-block; vertical-align: middle; margin-left: 8px; padding: 3px 10px;
+    border-radius: 6px; background: #ffb020; color: #1a1a2e; font-size: 0.9rem; font-weight: 800; letter-spacing: 0.15em; }

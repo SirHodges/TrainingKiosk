@@ -1127,7 +1127,7 @@
         let html = '';
         if (state === 'lobby') {
             const loading = !map && !mapError;
-            html = `<h2>GeoGame</h2>
+            html = `<h2>GeoGame <span class="geo-beta">BETA</span></h2>
                 <p class="geo-lead">A place in Ottawa appears at the top. Find it on the map as fast as you can.<br>
                 <span class="geo-fr">Trouvez le lieu sur la carte d'Ottawa.</span></p>
                 <div class="geo-modes">

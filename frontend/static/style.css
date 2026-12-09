@@ -3625,3 +3625,17 @@ body.at-home .home-card-icon { width: 112px; height: 112px; margin-bottom: 8px; 
 .quiz-score-display .qs-fr { font-weight: 400; opacity: 0.8; font-size: 0.85em; }
 .quiz-end-title .bi-fri { font-size: 0.6em; }
 .quiz-score-value .bi-fr { font-size: 0.32em; text-shadow: none; opacity: 0.9; letter-spacing: 0.02em; -webkit-text-fill-color: #c8c8d8; color: #c8c8d8; }
+
+/* GeoGame is in beta: diagonal stamp across the tile's top-right corner */
+.home-card[data-mode="geo"] { position: relative; overflow: hidden; }
+.home-beta {
+    position: absolute; top: 46px; right: -70px; width: 290px;
+    transform: rotate(45deg);
+    padding: 11px 0;
+    border-top: 2px solid #fff3c4; border-bottom: 2px solid #fff3c4;
+    background: repeating-linear-gradient(-45deg, #ffb020 0 14px, #ffc94d 14px 28px);
+    color: #1a1a2e; font-family: 'Outfit', 'Segoe UI', sans-serif;
+    font-size: 1.7rem; font-weight: 900; letter-spacing: 0.3em; text-indent: 0.3em; text-align: center;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    pointer-events: none;
+}
