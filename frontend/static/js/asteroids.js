@@ -136,6 +136,7 @@
         const c = Math.cos(ship.a), s = Math.sin(ship.a);
         bullets.push({ x: ship.x + c * ship.r, y: ship.y + s * ship.r, vx: ship.vx + c * 620 * S, vy: ship.vy + s * 620 * S, life: 0.95 });
         fireCooldown = 0.12;
+        if (typeof Sfx !== 'undefined') Sfx.play('pew');
     }
 
     // A / Space: start, restart, or fire
@@ -195,6 +196,7 @@
 
     // ---------- update ----------
     function killShip() {
+        if (typeof Sfx !== 'undefined') Sfx.play('shipboom');
         ship.dead = true;
         lives--;
         respawnTimer = 1.6;
@@ -202,6 +204,7 @@
     }
 
     function gameOver() {
+        if (typeof Sfx !== 'undefined') Sfx.play('gameover');
         state = 'over';
         overAt = performance.now();
         if (typeof kioskEvent === 'function') kioskEvent('asteroids_end', 'asteroids', { score, level });
@@ -254,11 +257,12 @@
         for (const r of rocks) {
             if (!r.hit) { survivors.push(r); continue; }
             score += [0, 100, 50, 20][r.size];
+            if (typeof Sfx !== 'undefined') Sfx.play('boom');
             boom(r.x, r.y, r.size * 7, COLORS.rock);
             if (r.size > 1) survivors.push(makeRock(r.x, r.y, r.size - 1), makeRock(r.x, r.y, r.size - 1));
         }
         rocks = survivors;
-        if (score >= nextLifeAt) { lives++; nextLifeAt += 10000; }
+        if (score >= nextLifeAt) { lives++; nextLifeAt += 10000; if (typeof Sfx !== 'undefined') Sfx.play('extralife'); }
 
         // Rocks hit ship
         if (!ship.dead && ship.inv <= 0) {

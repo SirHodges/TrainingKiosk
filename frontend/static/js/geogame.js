@@ -47,6 +47,7 @@
     let reveal = null;                       // {lines, title, points}
     let revealAt = 0;
     let countdownAt = 0;
+    let lastCountBeep = 0;
     let sessionId = '';
     let leaderboard = [], nameText = '', nameFocus = 0, nameScore = 0;
     let msg = null;                          // lobby message
@@ -666,6 +667,11 @@
         const dt = Math.min(0.05, (t - lastT) / 1000);
         lastT = t;
         stepAnim(t);
+        if (state === 'countdown') {
+            // 3-2-1 beeps, matching the numbers drawn on the map
+            const n = 3 - Math.floor((t - countdownAt) / 700);
+            if (n !== lastCountBeep && n >= 1 && n <= 3) { lastCountBeep = n; if (typeof Sfx !== 'undefined') Sfx.play('count'); }
+        }
         if (state === 'countdown' && t - countdownAt > 2100) startMapStage();
         if (['map', 'zoom', 'steal'].includes(state)) {
             movePlayers(dt);
@@ -767,6 +773,8 @@
     }
 
     function startMapStage() {
+        lastCountBeep = 0;
+        if (typeof Sfx !== 'undefined') Sfx.play('go');
         state = 'map';
         stageSlots = players.map(p => p.slot);
         setView(fullView());
@@ -782,7 +790,7 @@
         p.locked = true;
         p.lockAt = now();
         if (state === 'map') p.guess = { x: p.x, y: p.y, t: p.lockAt - stageStart };
-        try { if (typeof playSound === 'function') playSound('right'); } catch (e) { }
+        try { if (typeof playSound === 'function') playSound('lock'); } catch (e) { }
         const waiting = players.filter(q => stageSlots.includes(q.slot) && !q.locked);
         if (!waiting.length) { endStage(); return; }
         // 2 players: once someone locks in, the other has only a few seconds left
@@ -838,13 +846,16 @@
 
         if (hits.length) {
             const lines = hits.map((r, i) => `${mode === 1 ? 'Points' : 'P' + r.p.slot}${mode === 2 && i === 0 && hits.length > 1 ? ' (first in <span class="bi-fri">/ premier</span>)' : ''} : <b>+${award[r.p.slot]}</b>`);
+            if (typeof Sfx !== 'undefined') Sfx.play('right');
             return showReveal(bi('Direct hit!', 'En plein dans le mille!'), lines, 'good');
         }
         const near = results.filter(r => r.near).sort((a, b) => a.d - b.d);
         if (!near.length) {
             const lines = results.map(r => r.d == null ? noLockLine(r.p) : awayLine(r.p, r.d));
+            if (typeof Sfx !== 'undefined') Sfx.play('miss');
             return showReveal(bi('Not close enough', 'Pas assez proche'), lines, 'bad');
         }
+        if (typeof Sfx !== 'undefined') Sfx.play('near');
         startZoom(near[0].p);
     }
 
@@ -880,10 +891,12 @@
         if (hit) { p.score += pts; p.hits++; }
         logGuess(p, 'zoom', p.locked ? p.x : null, p.locked ? p.y : null, pts, p.locked ? p.lockAt - stageStart : null);
         p.zoomGuess = p.locked ? { x: p.x, y: p.y } : null;
+        if (hit) if (typeof Sfx !== 'undefined') Sfx.play('right');
         if (hit) return showReveal(bi('Got it on the second try', 'Trouvé au deuxième essai'), [`${whoBi(p)} : <b>+${pts}</b>`], 'good');
 
         const other = players.find(q => q.slot !== p.slot);
-        if (mode === 2 && other) return startSteal(other, p, d);
+        if (mode === 2 && other) { if (typeof Sfx !== 'undefined') Sfx.play('steal'); return startSteal(other, p, d); }
+        if (typeof Sfx !== 'undefined') Sfx.play('miss');
         return showReveal(bi('Missed', 'Raté'), [d == null ? noLockLine(p) : awayLine(p, d)], 'bad');
     }
 
@@ -907,6 +920,7 @@
         if (hit) { p.score += pts; p.hits++; }
         logGuess(p, 'steal', p.locked ? p.x : null, p.locked ? p.y : null, pts, p.locked ? p.lockAt - stageStart : null);
         p.zoomGuess = p.locked ? { x: p.x, y: p.y } : null;
+        if (typeof Sfx !== 'undefined') Sfx.play(hit ? 'right' : 'miss');
         if (hit) return showReveal(bi('Stolen!', 'Volé!'), [`${whoBi(p)} : <b>+${pts}</b>`], 'good');
         return showReveal(bi('Nobody found it', 'Personne ne l\'a trouvé'), [d == null ? noLockLine(p) : awayLine(p, d)], 'bad');
     }
@@ -941,6 +955,7 @@
     }
 
     async function endGame() {
+        if (typeof Sfx !== 'undefined') Sfx.play('fanfare');
         state = 'end';
         stageSlots = [];
         if (typeof kioskEvent === 'function') {
@@ -1249,6 +1264,7 @@
     }
 
     function typeKey(k) {
+        if (typeof Sfx !== 'undefined') Sfx.play('key');
         if (k === 'DEL') nameText = nameText.slice(0, -1);
         else if (k === 'OK') { submitName(); return; }
         else if (nameText.length < 10) nameText += k;

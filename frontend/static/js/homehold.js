@@ -96,6 +96,7 @@ function homeHoldDown(data) {
         if (typeof cancelStopHold === 'function') cancelStopHold();
         if (typeof cancelStartHold === 'function') cancelStartHold();
         clientLog('[HomeHold] START held - going home');
+        if (typeof Sfx !== 'undefined') Sfx.play('back');
         if (typeof kioskEvent === 'function') kioskEvent('hold_home', null, { from: typeof currentAppMode !== 'undefined' ? currentAppMode : null });
         goHome();
     }, HOME_HOLD_MS);

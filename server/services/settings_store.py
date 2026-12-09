@@ -66,8 +66,11 @@ SCHEMA = [
     _setting('kiosk.christmas_cheer', 'bool', False, 'Christmas cheer',
              'Holiday theme: falling snow, twinkling lights, a Santa hat and red, green and gold colours. '
              'Turn it off after the holidays.'),
+    _setting('kiosk.sounds', 'bool', True, 'Sound effects',
+             'Short, quiet sounds for menus and games (quiz chimes, countdown, GeoGame, Asteroids). '
+             'Video sound in SkillPlayer is not affected.'),
     _setting('kiosk.volume_percent', 'int', 50, 'Sound volume',
-             'Starting volume for quiz sounds.', min=0, max=100, unit='%'),
+             'Volume for the sound effects and quiz chime.', min=0, max=100, unit='%'),
 
     # Quiz Challenge
     _setting('quiz.round_seconds', 'int', 60, 'Round length',

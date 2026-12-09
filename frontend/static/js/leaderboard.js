@@ -12,6 +12,7 @@ async function checkQuizTopScore() {
 
         if (typeof quizLogEnd === 'function') quizLogEnd(data.is_top_score && quizScore > 0);
         if (data.is_top_score && quizScore > 0) {
+            if (typeof Sfx !== 'undefined') Sfx.play('fanfare');
             quizElements.nameEntry.classList.remove('hidden');
             quizElements.playerName.value = '';
             quizElements.playerName.focus();
@@ -144,6 +145,7 @@ function displayQuizScoresWithPlaceholder(scores, container, userScore) {
 async function submitQuizScore() {
     const name = quizElements.playerName.value.trim().toUpperCase() || 'ANON';
     if (typeof kioskEvent === 'function') kioskEvent('quiz_name', 'quiz', { saved: true, score: quizScore });
+    if (typeof Sfx !== 'undefined') Sfx.play('saved');
 
     try {
         const response = await fetch('/api/leaderboard/score', {

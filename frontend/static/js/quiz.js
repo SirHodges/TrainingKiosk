@@ -258,16 +258,19 @@ function runCountdown() {
     let count = 3;
     countdownEl.textContent = count;
     countdownEl.className = 'countdown-number countdown-pop';
+    if (typeof Sfx !== 'undefined') Sfx.play('count');
 
     const countdownInterval = setInterval(() => {
         count--;
         if (count > 0) {
+            if (typeof Sfx !== 'undefined') Sfx.play('count');
             countdownEl.textContent = count;
             countdownEl.className = 'countdown-number';
             // Trigger reflow for animation restart
             void countdownEl.offsetWidth;
             countdownEl.className = 'countdown-number countdown-pop';
         } else if (count === 0) {
+            if (typeof Sfx !== 'undefined') Sfx.play('go');
             countdownEl.textContent = 'GO!';
             countdownEl.className = 'countdown-number countdown-go';
             // Transition to game after 750ms
@@ -517,8 +520,10 @@ async function selectQuizAnswer(answerIndex, playerIndex = 1) {
             if (buttons[data.correct_index]) buttons[data.correct_index].classList.add('correct');
 
             // Play Sound
-            soundRight.currentTime = 0;
-            soundRight.play().catch(() => { });
+            if (typeof Sfx === 'undefined' || Sfx.enabled()) {
+                soundRight.currentTime = 0;
+                soundRight.play().catch(() => { });
+            }
 
             // Update Score
             if (quizPlayerCount > 1) {
@@ -561,6 +566,7 @@ async function selectQuizAnswer(answerIndex, playerIndex = 1) {
 
         } else {
             // ANSWER WRONG
+            if (typeof Sfx !== 'undefined') Sfx.play('wrong');
             if (quizPlayerCount > 1) {
                 // Lock THIS player
                 quizLocks[pKey] = true;
@@ -751,6 +757,12 @@ function getStreakLevel(streak) {
     return 'basic';
 }
 
+// A short rising sound when a streak starts or moves up a level (not on every answer)
+function quizStreakSound(n) {
+    const min = kioskSetting('quiz.streak_min');
+    if (n === min || (n > min && n >= 4 && n <= 7)) { if (typeof Sfx !== 'undefined') Sfx.play('streak'); }
+}
+
 function updateStreak(correct, playerIndex = 1) {
     if (quizPlayerCount > 1) {
         // 2-Player Streak Logic
@@ -761,6 +773,7 @@ function updateStreak(correct, playerIndex = 1) {
             quizStreaks[pKey] = 0;
         }
         updatePlayerStreakBadge(pKey, correct);
+        if (correct) quizStreakSound(quizStreaks[pKey]);
     } else {
         // 1-Player Standard Logic
         if (correct) {
@@ -776,6 +789,7 @@ function updateStreak(correct, playerIndex = 1) {
             if (quizStreak === 3) {
                 gameStats.streakCount++;
             }
+            quizStreakSound(quizStreak);
 
             // Only show indicator once the streak reaches the setting (3 by default)
             if (quizStreak >= kioskSetting('quiz.streak_min')) {
@@ -865,6 +879,7 @@ async function skipQuestion(playerIndex = 1) {
         quizIsAnswerLocked = true;
         const skipPenalty = kioskSetting('quiz.skip_penalty_seconds');
         applyQuizPenalty(skipPenalty);
+        if (typeof Sfx !== 'undefined') Sfx.play('skip');
         showQuizFeedback(skipPenalty > 0 ? bi(`Skipped! -${secondsText(skipPenalty)}`, `Question passée! −${secondsTextFr(skipPenalty)}`) : bi('Skipped!', 'Question passée!'), 'penalty');
         gameStats.skips++;
         updateStreak(false);
@@ -948,6 +963,7 @@ function startStealTimer(seconds) {
     }
 
     if (stealText) stealText.innerHTML = `${bi('STEAL!', 'VOLEZ!')}<span style="font-size:0.8em">${seconds}</span>`;
+    if (typeof Sfx !== 'undefined') Sfx.play('steal');
 
     let time = seconds;
     const maxTime = seconds;
@@ -1011,6 +1027,7 @@ function pressKey(letter) {
     const input = document.getElementById('quiz-player-name');
     if (input.value.length < 10) {
         input.value += letter;
+        if (typeof Sfx !== 'undefined') Sfx.play('key');
     }
 }
 
@@ -1035,6 +1052,7 @@ function endQuiz() {
     window.quizEndedAt = Date.now();
 
     if (wasPlaying) {
+        if (typeof Sfx !== 'undefined') Sfx.play('timeup');
         const two = quizPlayerCount > 1;
         window.quizEndInfo = {
             players: two ? 2 : 1,

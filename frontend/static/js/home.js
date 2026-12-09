@@ -20,6 +20,7 @@ function homeSelect(index) {
 function homeActivate(index, inputSource) {
     if (typeof index === 'number') homeSelect(index);
     const mode = HOME_MODES[homeSelectedIndex];
+    if (typeof Sfx !== 'undefined') Sfx.play('select');
     if (typeof kioskEvent === 'function') kioskEvent('open', mode, { input: inputSource || 'unknown' });
 
     // GeoGame is a separate full-screen module (geogame.js); it opens over the home screen
@@ -67,14 +68,16 @@ function canGoHomeFromGamepad() {
 // Called from gamepad.js handlers. Return true if the event was used by the home screen.
 function homeHandleDpad(direction) {
     if (!isAtHome()) return false;
+    const before = homeSelectedIndex;
     if (direction === 'left') homeSelect(homeSelectedIndex - 1);
     if (direction === 'right') homeSelect(homeSelectedIndex + 1);
+    if (homeSelectedIndex !== before) if (typeof Sfx !== 'undefined') Sfx.play('nav');
     return true;
 }
 
 function homeHandleButton(data) {
     if (data && data.action === 'select') {
-        if (canGoHomeFromGamepad()) goHome();
+        if (canGoHomeFromGamepad()) { if (typeof Sfx !== 'undefined') Sfx.play('back'); goHome(); }
         return true;
     }
     if (!isAtHome()) return false;
@@ -92,8 +95,8 @@ function homeHandleStart() {
 // Keyboard: arrows + Enter on the home screen, Escape goes home
 document.addEventListener('keydown', (e) => {
     if (isAtHome()) {
-        if (e.key === 'ArrowLeft') { homeSelect(homeSelectedIndex - 1); e.preventDefault(); }
-        else if (e.key === 'ArrowRight') { homeSelect(homeSelectedIndex + 1); e.preventDefault(); }
+        if (e.key === 'ArrowLeft') { homeHandleDpad('left'); e.preventDefault(); }
+        else if (e.key === 'ArrowRight') { homeHandleDpad('right'); e.preventDefault(); }
         else if (e.key === 'Enter' || e.key === ' ') { homeActivate(undefined, 'keyboard'); e.preventDefault(); }
     } else if (e.key === 'Escape' && !quizIsGameActive && document.activeElement.tagName !== 'INPUT') {
         goHome();

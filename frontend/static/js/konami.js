@@ -31,6 +31,7 @@ function konamiFeed(token) {
             konamiPos = 0;
             console.log('[Konami] Code entered - launching Asteroids');
             if (typeof kioskEvent === 'function') kioskEvent('asteroids_unlock', 'asteroids', { from: typeof currentAppMode !== 'undefined' ? currentAppMode : null });
+            if (typeof Sfx !== 'undefined') Sfx.play('secret');
             openAsteroids();
         }
         return true;
