@@ -1,5 +1,10 @@
 [
     {
+        "version": "4.4",
+        "date": "2026-12-09",
+        "desc": "SkillPlayer: A plays the highlighted file, B pauses/resumes (A is controller button 1, not 3). Fixed double audio: the Pi started the kiosk page twice (labwc autostart and the XDG autostart entry), so a hidden second copy also reacted to the controller; only the XDG entry starts Chromium now."
+    },
+    {
         "version": "4.3",
         "date": "2026-12-09",
         "desc": "SkillPlayer controller navigation (skillnav.js): D-pad up/down moves through topics (opens when you stop), left/right through files, A plays or pauses, L/R bumpers switch category. Gold highlight and a bilingual hint under the topic list. Arrow keys and Enter work too."

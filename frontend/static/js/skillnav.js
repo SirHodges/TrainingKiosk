@@ -3,7 +3,9 @@
    D-pad up/down : move through the topics on the left (the topic opens once you
                    stop on it, so scrolling past several doesn't load each one)
    D-pad left/right : move through the files at the bottom
-   A             : play the highlighted file; on a playing video, pause / resume
+   A             : play the highlighted file (resumes it if it is the paused video)
+   B             : pause / resume the video
+   (Controller button numbers, as the quiz labels them: 0 = X, 1 = A, 2 = B, 3 = Y)
    L / R bumpers : switch category tab (only if there is more than one)
    SELECT or hold START go home as everywhere else (home.js, homehold.js).
    Arrow keys and Enter do the same with a keyboard. */
@@ -65,17 +67,29 @@ function skillNavMoveFile(step) {
     skillNavSound('nav');
 }
 
+function skillNavVideoShowing() {
+    const video = document.getElementById('video-player');
+    return video && video.style.display !== 'none' && video.src ? video : null;
+}
+
+// A: open the highlighted file. If it's the video already showing, just make sure it plays.
 function skillNavPress() {
     const card = skillNavCards()[SkillNav.file];
     if (!card) return;
-    const video = document.getElementById('video-player');
-    // Same video already showing: A pauses / resumes it
-    if (card.classList.contains('active') && video && video.style.display !== 'none' && video.src) {
-        if (video.paused) video.play().catch(() => { }); else video.pause();
+    const video = skillNavVideoShowing();
+    if (card.classList.contains('active') && video) {
+        if (video.paused) video.play().catch(() => { });
         return;
     }
     skillNavSound('select');
     card.click();
+}
+
+// B: pause / resume the video that's showing
+function skillNavPause() {
+    const video = skillNavVideoShowing();
+    if (!video) return;
+    if (video.paused) video.play().catch(() => { }); else video.pause();
 }
 
 function skillNavCategory(step) {
@@ -102,8 +116,9 @@ function skillNavDpad(direction) {
 function skillNavButton(data) {
     if (!skillNavActive() || !data) return false;
     if (data.action === 'answer') {
-        if (data.button_index === 3) skillNavPress();   // A (right button)
-        return true;                                    // B/X/Y do nothing here
+        if (data.button_index === 1) skillNavPress();        // A (right button)
+        else if (data.button_index === 2) skillNavPause();   // B (bottom button)
+        return true;                                         // X / Y do nothing here
     }
     if (data.action === 'review_prev') { skillNavCategory(-1); return true; }   // L bumper
     if (data.action === 'skip') { skillNavCategory(1); return true; }           // R bumper
@@ -139,4 +154,5 @@ document.addEventListener('keydown', e => {
     const dir = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[e.key];
     if (dir) { skillNavDpad(dir); e.preventDefault(); }
     else if (e.key === 'Enter') { skillNavPress(); e.preventDefault(); }
+    else if (e.key === ' ') { skillNavPause(); e.preventDefault(); }
 });

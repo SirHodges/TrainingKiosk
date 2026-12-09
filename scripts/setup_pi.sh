@@ -104,7 +104,7 @@ cat << EOF > "$AUTOSTART_DIR/trainingkiosk.desktop"
 [Desktop Entry]
 Type=Application
 Name=TrainingKiosk Frontend
-Exec=chromium --autoplay-policy=no-user-gesture-required --password-store=basic --kiosk --noerrdialogs --disable-infobars --check-for-update-interval=31536000 http://127.0.0.1:5000/
+Exec=chromium --autoplay-policy=no-user-gesture-required --remote-debugging-port=9222 --password-store=basic --kiosk --noerrdialogs --disable-infobars --disable-session-crashed-bubble --check-for-update-interval=31536000 http://127.0.0.1:5000/
 X-GNOME-Autostart-enabled=true
 EOF
 
