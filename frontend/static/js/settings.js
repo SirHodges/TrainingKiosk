@@ -66,6 +66,18 @@ function kioskSetting(key) {
 function secondsText(n) {
     return `${n} second${n === 1 ? '' : 's'}`;
 }
+function secondsTextFr(n) {
+    return `${n} seconde${n > 1 ? 's' : ''}`;
+}
+
+// English with Canadian French underneath (bi) or after a slash (biInline).
+// Both return HTML: only pass our own fixed text, never player names or questions.
+function bi(en, fr) {
+    return `${en}<span class="bi-fr">${fr}</span>`;
+}
+function biInline(en, fr) {
+    return `${en} <span class="bi-fri">/ ${fr}</span>`;
+}
 
 // Round length for the rules text: "1 minute", "2 minutes", "90 seconds" (fr: "90 secondes")
 function durationText(sec, lang) {
@@ -119,6 +131,9 @@ function applyKioskSettings(prev) {
         'bonus': `+${secondsText(bonus)}`,
         'penalty': `-${secondsText(penalty)}`,
         'lockout': `${kioskSetting('quiz.lockout_seconds')}s`,
+        'bonus-fr': `+${secondsTextFr(bonus)}`,
+        'penalty-fr': `−${secondsTextFr(penalty)}`,
+        'lockout-fr': `${kioskSetting('quiz.lockout_seconds')} s`,
     };
     document.querySelectorAll('[data-rule]').forEach(el => {
         const t = text[el.dataset.rule];

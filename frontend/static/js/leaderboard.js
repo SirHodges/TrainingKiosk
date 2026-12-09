@@ -78,7 +78,7 @@ function displayQuizScoresWithPlaceholder(scores, container, userScore) {
 
             const dateTimeSpan = document.createElement('span');
             dateTimeSpan.className = 'score-datetime';
-            dateTimeSpan.innerHTML = '<span class="score-date">NOW</span><span class="score-time"></span>';
+            dateTimeSpan.innerHTML = '<span class="score-date">NOW · MAINT.</span><span class="score-time"></span>';
 
             row.appendChild(rank);
             row.appendChild(name);
@@ -201,7 +201,7 @@ function displayQuizScores(scores, container) {
     container.innerHTML = '';
 
     if (scores.length === 0) {
-        container.innerHTML = '<p class="no-scores">No scores yet. Be the first!</p>';
+        container.innerHTML = `<p class="no-scores">${bi('No scores yet. Be the first!', 'Aucun pointage pour l\'instant. Soyez le premier!')}</p>`;
         return;
     }
 
@@ -262,14 +262,14 @@ function showFixedTooltip(targetElement, stats) {
 
     // Populate content
     tooltip.innerHTML = `
-                <div class="stat-item"><span class="stat-label">Correct:</span><span class="stat-val correct">+${stats.correct || 0}</span></div>
-                <div class="stat-item"><span class="stat-label">Wrong:</span><span class="stat-val wrong">-${stats.wrong || 0}</span></div>
-                <div class="stat-item"><span class="stat-label">Skips:</span><span class="stat-val skip">${stats.skips || 0}</span></div>
+                <div class="stat-item"><span class="stat-label">Correct <span class="bi-fri">/ Bonnes</span> :</span><span class="stat-val correct">+${stats.correct || 0}</span></div>
+                <div class="stat-item"><span class="stat-label">Wrong <span class="bi-fri">/ Mauvaises</span> :</span><span class="stat-val wrong">-${stats.wrong || 0}</span></div>
+                <div class="stat-item"><span class="stat-label">Skips <span class="bi-fri">/ Passées</span> :</span><span class="stat-val skip">${stats.skips || 0}</span></div>
                 <div class="stat-break"></div>
-                <div class="stat-item"><span class="stat-label">Best Streak:</span><span class="stat-val streak">${stats.bestStreak || 0}</span></div>
+                <div class="stat-item"><span class="stat-label">Best Streak <span class="bi-fri">/ Meilleure série</span> :</span><span class="stat-val streak">${stats.bestStreak || 0}</span></div>
                 <div class="stat-break"></div>
-                <div class="stat-item"><span class="stat-label">Best Streak:</span><span class="stat-val streak">${stats.bestStreak || 0}</span></div>
-                <div class="stat-item"><span class="stat-label">Total Streaks:</span><span class="stat-val">${stats.streakCount || 0}</span></div>
+                <div class="stat-item"><span class="stat-label">Best Streak <span class="bi-fri">/ Meilleure série</span> :</span><span class="stat-val streak">${stats.bestStreak || 0}</span></div>
+                <div class="stat-item"><span class="stat-label">Total Streaks <span class="bi-fri">/ Séries</span> :</span><span class="stat-val">${stats.streakCount || 0}</span></div>
             `;
 
     // Show and position

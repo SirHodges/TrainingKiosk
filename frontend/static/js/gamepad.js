@@ -98,7 +98,7 @@ socket.on('gamepad_bound', (data) => {
         // 2-Player Logic
         if (player === 1) {
             if (statusText) {
-                statusText.textContent = "PLAYER 1 READY! Waiting for Player 2...";
+                statusText.innerHTML = biInline("PLAYER 1 READY! Waiting for Player 2...", "JOUEUR 1 PRÊT! En attente du joueur 2…");
                 statusText.style.color = "#2196F3"; // Blue
                 statusText.style.fontSize = "24px";
                 statusText.style.fontWeight = "bold";
@@ -106,7 +106,7 @@ socket.on('gamepad_bound', (data) => {
             // Do NOT start yet, wait for P2
         } else if (player === 2) {
             if (statusText) {
-                statusText.textContent = "PLAYER 2 READY! STARTING...";
+                statusText.innerHTML = biInline("PLAYER 2 READY! STARTING...", "JOUEUR 2 PRÊT! C'EST PARTI…");
                 statusText.style.color = "#F44336"; // Red
             }
             // Both ready, start
@@ -120,7 +120,7 @@ socket.on('gamepad_bound', (data) => {
     } else {
         // 1-Player Logic
         if (statusText) {
-            statusText.textContent = "GAMEPAD BOUND! STARTING...";
+            statusText.innerHTML = biInline("GAMEPAD BOUND! STARTING...", "MANETTE PRÊTE! C'EST PARTI…");
             statusText.style.color = "#00ff00"; // Green
             statusText.style.fontSize = "24px";
             statusText.style.fontWeight = "bold";
@@ -230,10 +230,10 @@ socket.on('binding_status', (data) => {
     if (statusText) {
         statusText.textContent = data.message;
         if (data.bound) {
-            statusText.textContent = `Player ${data.player} Bound!`;
+            statusText.innerHTML = biInline(`Player ${data.player} Bound!`, `Joueur ${data.player} prêt!`);
             statusText.style.color = '#22c55e'; // green
         } else {
-            statusText.textContent = `Listening for Player ${data.player}...`;
+            statusText.innerHTML = biInline(`Listening for Player ${data.player}...`, `En attente du joueur ${data.player}…`);
             statusText.style.color = '#eab308'; // yellow
         }
     }

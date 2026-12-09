@@ -68,7 +68,7 @@ async function loadSkills() {
         if (skills.length === 0) {
             skillsList.innerHTML = `
                         <li class="empty-message">
-                            <span>No items found</span>
+                            <span>No items found <span class="bi-fri">/ Aucun élément</span></span>
                             <small>Add folders to content/${currentCategory}/</small>
                         </li>
                     `;
@@ -79,7 +79,7 @@ async function loadSkills() {
             const iconHtml = skill.logo
                 ? `<img src="/api/media/file/${currentCategory}/${skill.id}/${skill.logo}" class="skill-logo" alt="${skill.name}">`
                 : '<span class="skill-icon">📚</span>';
-            const newBadge = skill.is_new ? '<span class="new-badge">NEW</span>' : '';
+            const newBadge = skill.is_new ? '<span class="new-badge">NEW · NOUVEAU</span>' : '';
 
             return `
                     <li>
@@ -93,7 +93,7 @@ async function loadSkills() {
 
     } catch (error) {
         console.error('Error loading skills:', error);
-        skillsList.innerHTML = '<li class="error-message">Error loading skills</li>';
+        skillsList.innerHTML = `<li class="error-message">${biInline('Error loading skills', 'Erreur de chargement')}</li>`;
     }
 }
 
@@ -136,7 +136,7 @@ async function selectSkill(skillId, skillName) {
             videosGrid.innerHTML = `
                         <div class="empty-videos">
                             <span class="empty-icon">📭</span>
-                            <p>No content found in this skill folder</p>
+                            <p>No content found in this skill folder<span class="bi-fr">Aucun contenu dans ce dossier</span></p>
                             <small>Add .mp4 videos or .pdf files</small>
                         </div>
                     `;
@@ -151,7 +151,7 @@ async function selectSkill(skillId, skillName) {
                         <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/>
                     </svg>`;
             const icon = file.type === 'pdf' ? pdfIcon : videoIcon;
-            const newBadge = file.is_new ? '<span class="new-badge">NEW</span>' : '';
+            const newBadge = file.is_new ? '<span class="new-badge">NEW · NOUVEAU</span>' : '';
             return `
                     <button class="video-card" onclick="playContent(event, '${file.category}', '${file.skill}', '${file.filename}', '${file.name.replace(/'/g, "\\'")}', '${file.type}')">
                         <div class="video-card-icon">${icon}</div>
@@ -163,7 +163,7 @@ async function selectSkill(skillId, skillName) {
 
     } catch (error) {
         console.error('Error loading content:', error);
-        videosGrid.innerHTML = '<div class="error-message">Error loading content</div>';
+        videosGrid.innerHTML = `<div class="error-message">${biInline('Error loading content', 'Erreur de chargement')}</div>`;
     }
 }
 
@@ -243,7 +243,7 @@ async function loadCategories() {
 
         categoryTabs.innerHTML = categories.map(cat => {
             const isActive = cat.name === currentCategory ? 'active' : '';
-            const newBadge = cat.is_new ? '<span class="new-badge">NEW</span>' : '';
+            const newBadge = cat.is_new ? '<span class="new-badge">NEW · NOUVEAU</span>' : '';
             return `<button class="category-tab ${isActive}" data-category="${cat.name}" onclick="selectCategory('${cat.name}')">${cat.name} ${newBadge}</button>`;
         }).join('');
     } catch (error) {

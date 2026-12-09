@@ -1,5 +1,10 @@
 [
     {
+        "version": "3.6",
+        "date": "2026-12-09",
+        "desc": "Canadian French added alongside the English on player screens: Quiz Challenge (rules, controller pairing, in-game messages, streaks, end screen, name entry, leaderboard), SkillPlayer messages, and GeoGame (lobby, rounds, results, end screen, name entry). Settings stay English."
+    },
+    {
         "version": "3.5",
         "date": "2026-12-09",
         "desc": "Home screen: Quiz Challenge top scores shown beside the controller guide, with the score to beat. The idle full-screen controller guide was removed so the three activities always show. Controller guides on the home screen, before each game, and hold START to go home."

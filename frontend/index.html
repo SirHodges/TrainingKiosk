@@ -5,8 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SkillPlayer - Video Learning</title>
-    <link rel="stylesheet" href="/static/style.css?v=20261209a">
-    <link rel="stylesheet" href="/static/geogame.css?v=20261208b">
+    <link rel="stylesheet" href="/static/style.css?v=20261209b">
+    <link rel="stylesheet" href="/static/geogame.css?v=20261209b">
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
     <script>
     // Temporary: capture all JS errors for debugging
@@ -88,7 +88,7 @@
                 <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
                     <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z" />
                 </svg>
-                Home
+                Home <span class="bi-fri">/ Accueil</span>
                 <span class="home-key home-key-sm">SELECT</span>
             </button>
             <div class="app-mode-title" id="app-mode-title">SkillPlayer</div>
@@ -114,7 +114,7 @@
                     </ul>
                 </nav>
                 <div class="sidebar-footer">
-                    <p>Views: <span id="total-views">0</span></p>
+                    <p>Views <span class="bi-fri">/ Vues</span> : <span id="total-views">0</span></p>
                 </div>
             </div>
 
@@ -125,7 +125,7 @@
                                 viewBox="0 0 24 24" fill="currentColor">
                                 <path
                                     d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94.63 1.5 1.98 2.63 3.61 2.96V19H7v2h10v-2h-4v-3.1c1.63-.33 2.98-1.46 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z" />
-                            </svg></span> Leaderboard</h1>
+                            </svg></span> <span>Leaderboard<span class="bi-fr">Classement</span></span></h1>
                 </div>
                 <div class="quiz-leaderboard-panel">
                     <div id="sidebar-scores-list" class="scores-list">
@@ -198,16 +198,16 @@
                                 </svg></span>
                             <h1>Quiz Challenge</h1>
                         </div>
-                        <p class="quiz-tagline">Test your knowledge in <span data-rule="round-en">1 minute</span>!</p>
+                        <p class="quiz-tagline">Test your knowledge in <span data-rule="round-en">1 minute</span>!<span class="bi-fr">Testez vos connaissances en <span data-rule="round-fr">1 minute</span>!</span></p>
                         <!-- Selector Moved Above Rules -->
                         <div class="player-mode-selector" style="margin-bottom: 20px;">
                             <label class="mode-option">
                                 <input type="radio" name="player-mode" value="1" checked onchange="updateQuizRules(1)">
-                                <span class="mode-label">1 Player</span>
+                                <span class="mode-label">1 Player<span class="bi-fr">1 joueur</span></span>
                             </label>
                             <label class="mode-option">
                                 <input type="radio" name="player-mode" value="2" onchange="updateQuizRules(2)">
-                                <span class="mode-label">2 Players</span>
+                                <span class="mode-label">2 Players<span class="bi-fr">2 joueurs</span></span>
                             </label>
                         </div>
 
@@ -216,24 +216,24 @@
                                         width="20" height="20" viewBox="0 0 24 24" fill="#3b82f6">
                                         <path
                                             d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z" />
-                                    </svg></span> <span data-rule="round-en">1 minute</span> time limit</div>
+                                    </svg></span> <span><span data-rule="round-en">1 minute</span> time limit<span class="bi-fr">Limite de temps : <span data-rule="round-fr">1 minute</span></span></span></div>
                             <div class="quiz-rule"><span class="rule-icon"><svg xmlns="http://www.w3.org/2000/svg"
                                         width="20" height="20" viewBox="0 0 24 24" fill="#22c55e">
                                         <path
                                             d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" />
-                                    </svg></span> <span data-rule="bonus">+2 seconds</span> for correct answers</div>
+                                    </svg></span> <span><span data-rule="bonus">+2 seconds</span> for correct answers<span class="bi-fr"><span data-rule="bonus-fr">+2 secondes</span> par bonne réponse</span></span></div>
                             <div class="quiz-rule"><span class="rule-icon"><svg xmlns="http://www.w3.org/2000/svg"
                                         width="20" height="20" viewBox="0 0 24 24" fill="#ef4444">
                                         <path
                                             d="M19 6.41L17.59 5 12 10.59 6.41 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
-                                    </svg></span> <span data-rule="penalty">-5 seconds</span> for wrong answers</div>
+                                    </svg></span> <span><span data-rule="penalty">-5 seconds</span> for wrong answers<span class="bi-fr"><span data-rule="penalty-fr">−5 secondes</span> par mauvaise réponse</span></span></div>
                         </div>
 
                         <div id="quiz-rules-2p" class="quiz-rules hidden">
-                            <div class="quiz-rule"><span class="rule-icon">🏆</span> Compete for highest score</div>
-                            <div class="quiz-rule"><span class="rule-icon">⏱️</span> <span data-rule="bonus">+2 seconds</span> for correct answers
+                            <div class="quiz-rule"><span class="rule-icon">🏆</span> <span>Compete for highest score<span class="bi-fr">Visez le meilleur pointage</span></span></div>
+                            <div class="quiz-rule"><span class="rule-icon">⏱️</span> <span><span data-rule="bonus">+2 seconds</span> for correct answers<span class="bi-fr"><span data-rule="bonus-fr">+2 secondes</span> par bonne réponse</span></span>
                             </div>
-                            <div class="quiz-rule"><span class="rule-icon">🔒</span> Wrong answer = <span data-rule="lockout">3s</span> Lockout</div>
+                            <div class="quiz-rule"><span class="rule-icon">🔒</span> <span>Wrong answer = <span data-rule="lockout">3s</span> Lockout<span class="bi-fr">Mauvaise réponse = blocage de <span data-rule="lockout-fr">3 s</span></span></span></div>
                         </div>
 
                         <!-- Moved Input Mode Toggle -->
@@ -241,35 +241,35 @@
                             <button class="input-toggle-btn active" data-mode="mouse" onclick="setInputMode('mouse')"
                                 title="Mouse Mode">
                                 <img src="/static/ui_mouse.png" alt="Mouse">
-                                Mouse
+                                Mouse<span class="bi-fr">Souris</span>
                             </button>
                             <button class="input-toggle-btn" data-mode="gamepad" onclick="setInputMode('gamepad')"
                                 title="Gamepad Mode">
                                 <img src="/static/ui_gamepad.png" alt="Gamepad">
-                                Gamepad
+                                Gamepad<span class="bi-fr">Manette</span>
                             </button>
                         </div>
                         <button id="quiz-start-btn" class="quiz-btn-primary" onclick="startQuiz()">
                             <div id="start-progress" class="start-progress"></div>
-                            <span class="start-label">Start Quiz</span>
+                            <span class="start-label">Start Quiz<span class="bi-fr">Commencer le quiz</span></span>
                         </button>
                     </div>
 
                     <!-- Gamepad Binding Screen -->
                     <div id="quiz-binding-screen" class="quiz-screen">
                         <div class="binding-container">
-                            <h2 class="binding-title">Press Any Button to Start</h2>
+                            <h2 class="binding-title">Press Any Button to Start<span class="bi-fr">Appuyez sur un bouton pour commencer</span></h2>
                             <!-- How to answer with the controller (controllerguide.js, filled in by home.js) -->
                             <div id="quiz-guide" class="quiz-guide"></div>
-                            <p class="binding-subtitle">The first gamepad to press will control this quiz</p>
+                            <p class="binding-subtitle">The first gamepad to press will control this quiz<span class="bi-fr">La première manette utilisée contrôlera ce quiz</span></p>
                             <p id="binding-status-text" class="binding-status"
-                                style="margin-bottom: 20px; color: yellow;">Waiting for gamepads...</p>
+                                style="margin-bottom: 20px; color: yellow;">Waiting for gamepads... <span class="bi-fri">/ En attente des manettes…</span></p>
                             <div class="binding-pulse"></div>
 
                             <button id="binding-cancel-btn" class="quiz-btn-secondary"
                                 style="margin-top: 40px; width: auto; position: relative; z-index: 10;"
                                 onclick="cancelBinding()">
-                                Cancel
+                                Cancel <span class="bi-fri">/ Annuler</span>
                             </button>
                         </div>
                     </div>
@@ -277,7 +277,7 @@
                     <!-- Countdown Screen -->
                     <div id="quiz-countdown-screen" class="quiz-screen">
                         <div class="countdown-container">
-                            <p class="countdown-message">You have <span data-rule="round-en">1 minute</span> to answer as many questions as you can!</p>
+                            <p class="countdown-message">You have <span data-rule="round-en">1 minute</span> to answer as many questions as you can!<span class="bi-fr">Vous avez <span data-rule="round-fr">1 minute</span> pour répondre au plus de questions possible!</span></p>
                             <div id="countdown-number" class="countdown-number">3</div>
                         </div>
                     </div>
@@ -320,7 +320,7 @@
 
                             <!-- Single Player Score (Default) -->
                             <div id="single-player-score-container" class="quiz-score-display">
-                                Score: <span id="quiz-score">0</span>
+                                Score <i class="qs-fr">/ Pointage</i><span id="quiz-score">0</span>
                                 <span id="floating-score" class="floating-score"></span>
                             </div>
 
@@ -361,7 +361,7 @@
                                                 d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" />
                                         </svg>
                                     </div>
-                                    <span id="streak-text" class="streak-text">Streak!</span>
+                                    <span id="streak-text" class="streak-text">Streak!<span class="bi-fr">Série!</span></span>
                                 </div>
                             </div>
 
@@ -373,7 +373,7 @@
                                     </div>
                                     <div class="quiz-skip-container">
                                         <button id="quiz-skip-btn" class="quiz-btn-skip skip-hidden" onclick="skipQuestion()">
-                                            <div class="rb-icon">RB</div> SKIP
+                                            <div class="rb-icon">RB</div> SKIP <span class="bi-fri">/ PASSER</span>
                                         </button>
                                     </div>
                                 </div>
@@ -397,7 +397,7 @@
                                                 d="M21 11h-4.3c-1.3 0-2.5-.7-3.1-1.8-.7-1.3-.7-2.9 0-4.2l.4-.7c.3-.5.3-1.1-.1-1.6-.4-.4-1.1-.5-1.6-.1l-1.6 1.1c-1.1.8-2.6.9-3.8.3C5.7 3.5 5 2.1 5.3 1c.1-.4-.1-.8-.5-.9-.4-.1-.8.1-.9.5C3.3 2.1 3 3.6 3 5v14c0 1.1.9 2 2 2h8l1-1h5c1.1 0 2-.9 2-2v-5c0-1.1-.9-2-2-2z" />
                                         </svg>
                                     </div>
-                                    <span id="steal-text" class="streak-text">STEAL!</span>
+                                    <span id="steal-text" class="streak-text">STEAL!<span class="bi-fr">VOLEZ!</span></span>
                                 </div>
                             </div>
                         </div>
@@ -406,16 +406,16 @@
                             <div class="stop-btn-wrapper">
                                 <button id="quiz-btn-stop" class="quiz-btn-stop" onclick="stopQuizAttempt()">
                                     <div id="stop-progress" class="stop-progress"></div>
-                                    <span class="stop-label">Stop Attempt</span>
+                                    <span class="stop-label">Stop Attempt<span class="bi-fr">Arrêter</span></span>
                                 </button>
-                                <span class="stop-hint">Hold START (1s)</span>
+                                <span class="stop-hint">Hold START (1s) <span class="bi-fri">/ Maintenez START (1 s)</span></span>
                             </div>
                         </div>
                     </div>
 
                     <!-- End Screen -->
                     <div id="quiz-end-screen" class="quiz-screen">
-                        <h1 class="quiz-end-title">Time's Up!</h1>
+                        <h1 class="quiz-end-title">Time's Up! <span class="bi-fri">/ Temps écoulé!</span></h1>
 
                         <!-- Two-column layout: leaderboard left, score+entry right -->
                         <div class="quiz-end-row">
@@ -425,7 +425,7 @@
                                         fill="#f59e0b" style="vertical-align: middle;">
                                         <path
                                             d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94.63 1.5 1.98 2.63 3.61 2.96V19H7v2h10v-2h-4v-3.1c1.63-.33 2.98-1.46 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z" />
-                                    </svg> Leaderboard</h2>
+                                    </svg> Leaderboard <span class="bi-fri">/ Classement</span></h2>
                                 <div id="quiz-end-scores-list" class="scores-list">
                                     <!-- Scores will be inserted here -->
                                 </div>
@@ -434,7 +434,7 @@
                             <!-- Right column: Score + Name Entry -->
                             <div class="quiz-end-right">
                                 <div class="quiz-final-score">
-                                    <span class="quiz-score-label">Your Score</span>
+                                    <span class="quiz-score-label">Your Score<span class="bi-fr">Votre pointage</span></span>
                                     <span id="quiz-final-score" class="quiz-score-value">0</span>
                                 </div>
 
@@ -444,15 +444,15 @@
                                             viewBox="0 0 24 24" fill="#22c55e" style="vertical-align: middle;">
                                             <path
                                                 d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" />
-                                        </svg> Top 10 Score! <svg xmlns="http://www.w3.org/2000/svg" width="24"
+                                        </svg> Top 10 Score! <span class="bi-fri">/ Dans le top 10!</span> <svg xmlns="http://www.w3.org/2000/svg" width="24"
                                             height="24" viewBox="0 0 24 24" fill="#22c55e"
                                             style="vertical-align: middle;">
                                             <path
                                                 d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" />
                                         </svg></h2>
-                                    <p>Click letters to enter your name (10 characters max):</p>
-                                    <p class="name-entry-gp-hint">Controller: D-pad to move &middot; A types &middot; B deletes &middot; START submits</p>
-                                    <input type="text" id="quiz-player-name" maxlength="10" placeholder="NAME"
+                                    <p>Click letters to enter your name (10 characters max):<span class="bi-fr">Cliquez sur les lettres pour entrer votre nom (10 caractères max.) :</span></p>
+                                    <p class="name-entry-gp-hint">Controller: D-pad to move &middot; A types &middot; B deletes &middot; START submits<span class="bi-fr">Manette : croix pour bouger &middot; A écrit &middot; B efface &middot; START enregistre</span></p>
+                                    <input type="text" id="quiz-player-name" maxlength="10" placeholder="NAME / NOM"
                                         autocomplete="off" readonly>
 
                                     <!-- Virtual Keyboard -->
@@ -493,13 +493,13 @@
                                     </div>
 
                                     <button id="quiz-submit-score-btn" class="quiz-btn-primary"
-                                        onclick="submitQuizScore()">Submit Score</button>
+                                        onclick="submitQuizScore()">Submit Score<span class="bi-fr">Enregistrer</span></button>
                                     <button id="quiz-skip-name-btn" class="quiz-btn-secondary"
-                                        onclick="skipNameEntry()">No thank you</button>
+                                        onclick="skipNameEntry()">No thank you<span class="bi-fr">Non merci</span></button>
 
                                 </div>
                                 <button id="quiz-play-again-btn" class="quiz-btn-primary"
-                                    onclick="showQuizStartScreen()">Play Again</button>
+                                    onclick="showQuizStartScreen()">Play Again<span class="bi-fr">Rejouer</span></button>
                             </div>
 
                         </div>
@@ -516,12 +516,12 @@
 
                 <script src="/static/socket.io.min.js"></script>
                 <!-- Module scripts (load order matters — dependencies first) -->
-                <script src="/static/js/settings.js?v=20261208a"></script>
+                <script src="/static/js/settings.js?v=20261209b"></script>
                 <script src="/static/js/audio.js?v=20261127c"></script>
-                <script src="/static/js/media.js?v=20261127c"></script>
-                <script src="/static/js/quiz.js?v=20261127c"></script>
-                <script src="/static/js/leaderboard.js?v=20261127c"></script>
-                <script src="/static/js/gamepad.js?v=20261208a"></script>
+                <script src="/static/js/media.js?v=20261209b"></script>
+                <script src="/static/js/quiz.js?v=20261209b"></script>
+                <script src="/static/js/leaderboard.js?v=20261209b"></script>
+                <script src="/static/js/gamepad.js?v=20261209b"></script>
                 <script src="/static/js/app.js?v=20261127c"></script>
                 <script src="/static/js/controllerguide.js?v=20261208b"></script>
     <script src="/static/js/home.js?v=20261209a"></script>
@@ -533,7 +533,7 @@
                 <script src="/static/js/asteroids.js?v=20261126h"></script>
                 <script src="/static/js/nameentry.js?v=20261127c"></script>
                 <!-- GeoGame: its own module, loaded last so nothing else depends on it -->
-                <script src="/static/js/geogame.js?v=20261208c"></script>
+                <script src="/static/js/geogame.js?v=20261209b"></script>
         </div> <!-- end app-body -->
     </div> <!-- end app-container -->
 </body>

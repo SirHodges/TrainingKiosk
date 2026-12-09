@@ -82,7 +82,7 @@ function setInputMode(mode) {
     // Update Start Quiz button text
     const startLabel = document.querySelector('#quiz-start-btn .start-label');
     if (startLabel) {
-        startLabel.textContent = mode === 'gamepad' ? 'Hold START to begin' : 'Start Quiz';
+        startLabel.innerHTML = mode === 'gamepad' ? bi('Hold START to begin', 'Maintenez START pour commencer') : bi('Start Quiz', 'Commencer le quiz');
     }
 }
 
@@ -210,11 +210,12 @@ async function startQuiz() {
                 // Update binding text based on mode
                 const statusText = document.getElementById('binding-status-text');
                 if (statusText) {
-                    statusText.textContent = quizPlayerCount > 1 ? "Waiting for Player 1..." : "Press any button to start...";
+                    statusText.innerHTML = quizPlayerCount > 1 ? biInline("Waiting for Player 1...", "En attente du joueur 1…") : biInline("Press any button to start...", "Appuyez sur un bouton pour commencer…");
                     const subtitle = document.querySelector('#quiz-binding-screen .binding-subtitle');
-                    if (subtitle) subtitle.textContent = quizPlayerCount > 1
-                        ? 'Each player presses a button on their own controller: Player 1 first, then Player 2'
-                        : 'The first gamepad to press will control this quiz';
+                    if (subtitle) subtitle.innerHTML = quizPlayerCount > 1
+                        ? bi('Each player presses a button on their own controller: Player 1 first, then Player 2',
+                             'Chaque joueur appuie sur un bouton de sa manette : joueur 1 d\'abord, puis joueur 2')
+                        : bi('The first gamepad to press will control this quiz', 'La première manette utilisée contrôlera ce quiz');
                     statusText.style.color = "white"; // Reset color
 
                     // Cancel button stays visible to allow going back
@@ -349,7 +350,7 @@ function applyQuizPenalty(seconds, playerIndex = 1) {
     if (quizPlayerCount > 1) {
         showQuizFeedback(`-${seconds}s`, 'penalty', playerIndex);
     } else {
-        showQuizFeedback(`-${seconds} seconds!`, 'penalty');
+        showQuizFeedback(bi(`-${seconds} seconds!`, `−${seconds} secondes!`), 'penalty');
     }
 }
 
@@ -532,7 +533,7 @@ async function selectQuizAnswer(answerIndex, playerIndex = 1) {
                 // Highlight winner box
                 const pContainer = document.getElementById(pKey + '-score-container');
                 if (pContainer) pContainer.classList.add('active-turn');
-                showQuizFeedback(`+1 Point!`, 'correct', playerIndex);
+                showQuizFeedback('+1 Point!', 'correct', playerIndex);
             } else {
                 // 1P Logic
                 const streakBonus = quizStreak >= 2 ? Math.min(quizStreak - 1, 5) : 0;
@@ -543,7 +544,7 @@ async function selectQuizAnswer(answerIndex, playerIndex = 1) {
                 quizTimeRemaining = Math.min(quizTimeRemaining + kioskSetting('quiz.correct_bonus_seconds'), kioskSetting('quiz.max_seconds'));
                 updateQuizTimerDisplay();
                 const bonus = kioskSetting('quiz.correct_bonus_seconds');
-                showQuizFeedback(bonus > 0 ? `Correct! +${secondsText(bonus)}` : 'Correct!', 'correct');
+                showQuizFeedback(bonus > 0 ? bi(`Correct! +${secondsText(bonus)}`, `Bonne réponse! +${secondsTextFr(bonus)}`) : bi('Correct!', 'Bonne réponse!'), 'correct');
                 updateStreak(true);
             }
 
@@ -571,7 +572,7 @@ async function selectQuizAnswer(answerIndex, playerIndex = 1) {
 
                 if (pOverlay) {
                     // Fresh content every time (it may still say SKIPPED from an earlier question)
-                    pOverlay.innerHTML = '<div class="lock-msg">WRONG</div>';
+                    pOverlay.innerHTML = `<div class="lock-msg">${bi('WRONG', 'FAUX')}</div>`;
                     pOverlay.classList.remove('hidden');
                 }
                 clearPlayerFeedback(pKey);   // nothing faint showing behind the overlay
@@ -583,7 +584,7 @@ async function selectQuizAnswer(answerIndex, playerIndex = 1) {
 
                 // Check if BOTH are locked
                 if (quizLocks.p1 && quizLocks.p2) {
-                    showQuizFeedback("Both Players Locked! Moving on...", 'penalty');
+                    showQuizFeedback(bi("Both Players Locked! Moving on...", "Les deux joueurs sont bloqués! On continue…"), 'penalty');
                     quizIsAnswerLocked = true; // Stop inputs
 
                     // Reveal correct answer
@@ -638,7 +639,7 @@ async function selectQuizAnswer(answerIndex, playerIndex = 1) {
                 // 1P Logic (Penalty)
                 gameStats.wrong++;
                 const penalty = kioskSetting('quiz.wrong_penalty_seconds');
-                showQuizFeedback(penalty > 0 ? `Wrong! -${secondsText(penalty)} penalty` : 'Wrong!', 'penalty');
+                showQuizFeedback(penalty > 0 ? bi(`Wrong! -${secondsText(penalty)} penalty`, `Mauvaise réponse! −${secondsTextFr(penalty)}`) : bi('Wrong!', 'Mauvaise réponse!'), 'penalty');
                 applyQuizPenalty(penalty);
                 updateStreak(false);
 
@@ -678,7 +679,7 @@ function showQuizFeedback(message, type, playerIndex = null) {
         const pKey = 'p' + playerIndex;
         const el = document.getElementById(`${pKey}-feedback`);
         if (el) {
-            el.textContent = message;
+            el.innerHTML = message;   // our own fixed text only (bi())
             el.className = `player-feedback ${type}`;
             // Clear after delay
             setTimeout(() => {
@@ -688,7 +689,7 @@ function showQuizFeedback(message, type, playerIndex = null) {
         }
     } else {
         // Global feedback (1P or fallback)
-        quizElements.feedback.textContent = message;
+        quizElements.feedback.innerHTML = message;   // our own fixed text only (bi())
         quizElements.feedback.className = `quiz-feedback ${type}`;
     }
 }
@@ -734,10 +735,10 @@ function getStreakText(streak) {
     currentStreakLevel = streak;
 
     if (streak >= 7) return 'PARAGOD!';
-    if (streak >= 6) return 'ULTRASTREAK!';
-    if (streak >= 5) return 'Megastreak!';
-    if (streak >= 4) return 'On Fire!';
-    return 'Streak!';
+    if (streak >= 6) return bi('ULTRASTREAK!', 'ULTRA-SÉRIE!');
+    if (streak >= 5) return bi('Megastreak!', 'Méga-série!');
+    if (streak >= 4) return bi('On Fire!', 'En feu!');
+    return bi('Streak!', 'Série!');
 }
 
 function getStreakLevel(streak) {
@@ -780,7 +781,7 @@ function updateStreak(correct, playerIndex = 1) {
                 const streakText = document.getElementById('streak-text');
                 if (indicator && streakText) {
                     // Update text
-                    streakText.textContent = getStreakText(quizStreak);
+                    streakText.innerHTML = getStreakText(quizStreak);
 
                     // Update visual level
                     indicator.className = `streak-indicator streak-${getStreakLevel(quizStreak)}`;
@@ -802,7 +803,7 @@ function updateStreak(correct, playerIndex = 1) {
 }
 
 // 2-Player streak chip under each player's score (shown from the same streak as 1P)
-const PLAYER_STREAK_LABELS = { basic: 'Streak!', fire: 'On Fire!', mega: 'Megastreak!', ultra: 'ULTRASTREAK!', paragod: 'PARAGOD!' };
+const PLAYER_STREAK_LABELS = { basic: 'Streak! · Série!', fire: 'On Fire! · En feu!', mega: 'Megastreak! · Méga-série!', ultra: 'ULTRASTREAK! · ULTRA-SÉRIE!', paragod: 'PARAGOD!' };
 const PLAYER_STREAK_FLAME = '<svg class="ps-flame" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">' +
     '<path d="M13.5.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67zM11.71 19c-1.78 0-3.22-1.4-3.22-3.14 0-1.62 1.05-2.76 2.81-3.12 1.77-.36 3.6-1.21 4.62-2.58.39 1.29.59 2.65.59 4.04 0 2.65-2.15 4.8-4.8 4.8z"/></svg>';
 
@@ -862,7 +863,7 @@ async function skipQuestion(playerIndex = 1) {
         quizIsAnswerLocked = true;
         const skipPenalty = kioskSetting('quiz.skip_penalty_seconds');
         applyQuizPenalty(skipPenalty);
-        showQuizFeedback(skipPenalty > 0 ? `Skipped! -${secondsText(skipPenalty)}` : 'Skipped!', 'penalty');
+        showQuizFeedback(skipPenalty > 0 ? bi(`Skipped! -${secondsText(skipPenalty)}`, `Question passée! −${secondsTextFr(skipPenalty)}`) : bi('Skipped!', 'Question passée!'), 'penalty');
         gameStats.skips++;
         updateStreak(false);
 
@@ -893,7 +894,7 @@ async function skipQuestion(playerIndex = 1) {
     const pLockBar = document.getElementById(pKey + '-lock-bar');
 
     if (pOverlay) {
-        pOverlay.innerHTML = '<div class="lock-msg">SKIPPED</div>';
+        pOverlay.innerHTML = `<div class="lock-msg">${bi('SKIPPED', 'PASSÉE')}</div>`;
         pOverlay.classList.remove('hidden');
     }
     clearPlayerFeedback(pKey);
@@ -905,7 +906,7 @@ async function skipQuestion(playerIndex = 1) {
 
     // Check if BOTH are now locked (e.g. both skipped or one locked one skipped)
     if (quizLocks.p1 && quizLocks.p2) {
-        showQuizFeedback("Both Skipped/Locked! Moving on...", 'penalty');
+        showQuizFeedback(bi("Both Skipped/Locked! Moving on...", "Les deux ont passé ou sont bloqués! On continue…"), 'penalty');
         quizIsAnswerLocked = true;
         clearInterval(stealTimerInterval); // Stop any steal timer
 
@@ -944,7 +945,7 @@ function startStealTimer(seconds) {
         }
     }
 
-    if (stealText) stealText.innerHTML = `STEAL!<br><span style="font-size:0.8em">${seconds}</span>`;
+    if (stealText) stealText.innerHTML = `${bi('STEAL!', 'VOLEZ!')}<span style="font-size:0.8em">${seconds}</span>`;
 
     let time = seconds;
     const maxTime = seconds;
@@ -953,7 +954,7 @@ function startStealTimer(seconds) {
         time--;
 
         // Update Visuals
-        if (stealText) stealText.innerHTML = `STEAL!<br><span style="font-size:0.8em">${time}</span>`;
+        if (stealText) stealText.innerHTML = `${bi('STEAL!', 'VOLEZ!')}<span style="font-size:0.8em">${time}</span>`;
         if (stealRing) {
             const invertedOffset = ((maxTime - time) / maxTime) * 100;
             stealRing.style.strokeDashoffset = invertedOffset;
@@ -965,7 +966,7 @@ function startStealTimer(seconds) {
 
             // Time up! Moving on
             if (quizIsGameActive) {
-                showQuizFeedback("Time's up!", 'penalty');
+                showQuizFeedback(bi("Time's up!", "Temps écoulé!"), 'penalty');
                 setTimeout(() => {
                     quizCurrentQuestionIndex++;
                     quizIsAnswerLocked = false;
@@ -1029,8 +1030,8 @@ function endQuiz() {
     // Title says why the round ended
     const endTitle = document.querySelector('.quiz-end-title');
     if (endTitle) {
-        endTitle.textContent = quizTimeRemaining <= 0 ? "Time's Up!"
-            : (quizCurrentQuestionIndex >= quizQuestions.length ? 'All Questions Done!' : 'Game Over');
+        endTitle.innerHTML = quizTimeRemaining <= 0 ? biInline("Time's Up!", 'Temps écoulé!')
+            : (quizCurrentQuestionIndex >= quizQuestions.length ? biInline('All Questions Done!', 'Toutes les questions sont faites!') : biInline('Game Over', 'Partie terminée'));
     }
 
     // 2-Player final score line under the winner (created once, hidden in 1P)
@@ -1048,14 +1049,14 @@ function endQuiz() {
         }
 
         // 2-Player End Screen
-        let winnerText = "It's a Tie!";
+        let winnerText = bi("It's a Tie!", 'Égalité!');
         let winnerColor = "white";
 
         if (quizScores.p1 > quizScores.p2) {
-            winnerText = "PLAYER 1 WINS!";
+            winnerText = bi('PLAYER 1 WINS!', 'LE JOUEUR 1 GAGNE!');
             winnerColor = "#2196F3"; // Blue
         } else if (quizScores.p2 > quizScores.p1) {
-            winnerText = "PLAYER 2 WINS!";
+            winnerText = bi('PLAYER 2 WINS!', 'LE JOUEUR 2 GAGNE!');
             winnerColor = "#F44336"; // Red
         }
 
@@ -1064,8 +1065,8 @@ function endQuiz() {
         quizElements.nameEntry.classList.add('hidden');
 
         // Display Winner
-        document.querySelector('.quiz-score-label').textContent = 'RESULT';
-        quizElements.finalScore.textContent = winnerText;
+        document.querySelector('.quiz-score-label').innerHTML = bi('RESULT', 'RÉSULTAT');
+        quizElements.finalScore.innerHTML = winnerText;
         quizElements.finalScore.style.color = winnerColor;
         quizElements.finalScore.style.textShadow = "0 0 20px " + winnerColor;
 
@@ -1074,7 +1075,7 @@ function endQuiz() {
     } else {
         // 1-Player Standard Logic
         if (scoreLine) scoreLine.classList.add('hidden');
-        document.querySelector('.quiz-score-label').textContent = 'Your Score';
+        document.querySelector('.quiz-score-label').innerHTML = bi('Your Score', 'Votre pointage');
         document.getElementById('quiz-end-leaderboard').classList.remove('hidden');
         quizElements.finalScore.style.color = "";
         quizElements.finalScore.style.textShadow = "";
@@ -1088,9 +1089,9 @@ function endQuiz() {
     // Update Play Again button text based on input mode
     const playAgainBtn = document.getElementById('quiz-play-again-btn');
     if (playAgainBtn) {
-        playAgainBtn.textContent = inputMode === 'gamepad'
-            ? 'Hold START to play again'
-            : 'Play Again';
+        playAgainBtn.innerHTML = inputMode === 'gamepad'
+            ? bi('Hold START to play again', 'Maintenez START pour rejouer')
+            : bi('Play Again', 'Rejouer');
     }
 
     // Auto-return to the start screen (Settings > Quiz Challenge)
@@ -1102,7 +1103,8 @@ function endQuiz() {
         endScreenAutoReturnTimer = null;
     }
     if (playAgainBtn) {
-        const baseText = playAgainBtn.textContent;
+        const baseEn = inputMode === 'gamepad' ? 'Hold START to play again' : 'Play Again';
+        const baseFr = inputMode === 'gamepad' ? 'Maintenez START pour rejouer' : 'Rejouer';
         const thisTimer = setInterval(() => {
             // Paused while someone is typing a leaderboard name (the idle timeout still applies)
             if (!quizElements.nameEntry.classList.contains('hidden')) return;
@@ -1113,7 +1115,7 @@ function endQuiz() {
                 showQuizStartScreen();
             } else {
                 if (playAgainBtn) {
-                    playAgainBtn.textContent = baseText + ` (${autoReturnSeconds}s)`;
+                    playAgainBtn.innerHTML = bi(`${baseEn} (${autoReturnSeconds}s)`, `${baseFr} (${autoReturnSeconds} s)`);
                 }
             }
         }, 1000);

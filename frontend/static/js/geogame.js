@@ -836,13 +836,13 @@
                                        award[r.p.slot] || 0, r.p.guess ? r.p.guess.t : null));
 
         if (hits.length) {
-            const lines = hits.map((r, i) => `${mode === 1 ? 'Points' : 'P' + r.p.slot}${mode === 2 && i === 0 && hits.length > 1 ? ' (first in)' : ''}: <b>+${award[r.p.slot]}</b>`);
-            return showReveal('Direct hit!', lines, 'good');
+            const lines = hits.map((r, i) => `${mode === 1 ? 'Points' : 'P' + r.p.slot}${mode === 2 && i === 0 && hits.length > 1 ? ' (first in <span class="bi-fri">/ premier</span>)' : ''} : <b>+${award[r.p.slot]}</b>`);
+            return showReveal(bi('Direct hit!', 'En plein dans le mille!'), lines, 'good');
         }
         const near = results.filter(r => r.near).sort((a, b) => a.d - b.d);
         if (!near.length) {
-            const lines = results.map(r => r.d == null ? `${who(r.p)} didn't lock in` : `${who(r.p)} ${fmtDist(r.d)} away`);
-            return showReveal('Not close enough', lines, 'bad');
+            const lines = results.map(r => r.d == null ? noLockLine(r.p) : awayLine(r.p, r.d));
+            return showReveal(bi('Not close enough', 'Pas assez proche'), lines, 'bad');
         }
         startZoom(near[0].p);
     }
@@ -864,8 +864,10 @@
         resetCrosshairs(stageSlots, v);
         stageStart = now() + 1000;
         deadline = stageStart + S('geo.zoom_seconds') * 1000;
-        banner(`${was(p)} ${fmtDist(distTo(p.guess.x, p.guess.y))} away. Second chance for ` +
-               `<b>${Math.round(loc.points * S('geo.zoom_points_percent') / 100)}</b> points`, p.color);
+        const zd = fmtDist(distTo(p.guess.x, p.guess.y));
+        const zp = Math.round(loc.points * S('geo.zoom_points_percent') / 100);
+        banner(bi(`${was(p)} ${zd} away. Second chance for <b>${zp}</b> points`,
+                  `${wasFr(p)} à ${zd}. Deuxième chance pour <b>${zp}</b> points`), p.color);
         renderPanel();
     }
 
@@ -877,11 +879,11 @@
         if (hit) { p.score += pts; p.hits++; }
         logGuess(p, 'zoom', p.locked ? p.x : null, p.locked ? p.y : null, pts, p.locked ? p.lockAt - stageStart : null);
         p.zoomGuess = p.locked ? { x: p.x, y: p.y } : null;
-        if (hit) return showReveal('Got it on the second try', [`${who(p)}: <b>+${pts}</b>`], 'good');
+        if (hit) return showReveal(bi('Got it on the second try', 'Trouvé au deuxième essai'), [`${whoBi(p)} : <b>+${pts}</b>`], 'good');
 
         const other = players.find(q => q.slot !== p.slot);
         if (mode === 2 && other) return startSteal(other, p, d);
-        return showReveal('Missed', [d == null ? `${who(p)} didn't lock in` : `${was(p)} ${fmtDist(d)} away`], 'bad');
+        return showReveal(bi('Missed', 'Raté'), [d == null ? noLockLine(p) : awayLine(p, d)], 'bad');
     }
 
     function startSteal(other, missed, d) {
@@ -890,8 +892,9 @@
         resetCrosshairs(stageSlots, zoomCenter || view);
         stageStart = now();
         deadline = stageStart + S('geo.zoom_seconds') * 1000;
-        banner(`${who(missed)} missed${d != null ? ' by ' + fmtDist(d) : ''}. ${who(other)} can steal for ` +
-               `<b>${Math.round(loc.points * S('geo.steal_points_percent') / 100)}</b> points`, other.color);
+        const sp = Math.round(loc.points * S('geo.steal_points_percent') / 100);
+        banner(bi(`${who(missed)} missed${d != null ? ' by ' + fmtDist(d) : ''}. ${who(other)} can steal for <b>${sp}</b> points`,
+                  `${who(missed)} a raté${d != null ? ' de ' + fmtDist(d) : ''}. ${who(other)} peut voler <b>${sp}</b> points`), other.color);
         renderPanel();
     }
 
@@ -903,8 +906,8 @@
         if (hit) { p.score += pts; p.hits++; }
         logGuess(p, 'steal', p.locked ? p.x : null, p.locked ? p.y : null, pts, p.locked ? p.lockAt - stageStart : null);
         p.zoomGuess = p.locked ? { x: p.x, y: p.y } : null;
-        if (hit) return showReveal('Stolen!', [`${who(p)}: <b>+${pts}</b>`], 'good');
-        return showReveal('Nobody found it', [d == null ? `${who(p)} didn't lock in` : `${was(p)} ${fmtDist(d)} away`], 'bad');
+        if (hit) return showReveal(bi('Stolen!', 'Volé!'), [`${whoBi(p)} : <b>+${pts}</b>`], 'good');
+        return showReveal(bi('Nobody found it', 'Personne ne l\'a trouvé'), [d == null ? noLockLine(p) : awayLine(p, d)], 'bad');
     }
 
     function showReveal(title, lines, tone) {
@@ -1028,6 +1031,18 @@
     // ---------- HUD and panels ----------
     const who = p => (mode === 1 ? 'You' : 'P' + p.slot);
     const was = p => (mode === 1 ? 'You were' : 'P' + p.slot + ' was');
+    const wasFr = p => (mode === 1 ? 'Vous étiez' : 'P' + p.slot + ' était');
+    const whoBi = p => (mode === 1 ? biInline('You', 'Vous') : 'P' + p.slot);
+    const noLockLine = p => biInline(`${who(p)} didn't lock in`, mode === 1 ? 'aucune réponse' : `P${p.slot} : aucune réponse`);
+    const awayLine = (p, d) => biInline(`${was(p)} ${fmtDist(d)} away`, `${wasFr(p)} à ${fmtDist(d)}`);
+    // French for the fixed messages shown in the lobby (msg); errors stay English for staff
+    const MSG_FR = {
+        'Loading the map…': 'Chargement de la carte…',
+        'Getting locations…': 'Chargement des lieux…',
+        'No locations to play.': 'Aucun lieu à jouer.',
+        'Two players need two controllers: each press A to join.': 'Il faut deux manettes : chaque joueur appuie sur A pour se joindre.',
+    };
+    const msgHtml = m => esc(m) + (MSG_FR[m] ? `<span class="bi-fr">${MSG_FR[m]}</span>` : '');
     function fmtDist(m) {
         if (m == null) return '—';
         return m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(m < 10000 ? 1 : 0)} km`;
@@ -1035,13 +1050,13 @@
     const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
     const CATEGORY_LABELS = {
-        patient_destination: 'Patient destination', paramedic_base: 'Paramedic base',
-        landmark: 'Landmark', intersection: 'Intersection'
+        patient_destination: 'Patient destination · Destination des patients', paramedic_base: 'Paramedic base · Base paramédicale',
+        landmark: 'Landmark · Point de repère', intersection: 'Intersection'
     };
     function kindLabel(l) {
         if (CATEGORY_LABELS[l.category]) return CATEGORY_LABELS[l.category];
         const c = (l.category || '').replace(/_/g, ' ');
-        return c ? c.charAt(0).toUpperCase() + c.slice(1) : 'Place';
+        return c ? c.charAt(0).toUpperCase() + c.slice(1) : 'Place · Lieu';
     }
 
     function updateHud(t) {
@@ -1072,23 +1087,24 @@
             prompt.dataset.key = key;
             prompt.innerHTML = inGame
                 ? `<span class="geo-round">${round + 1} / ${deal.length}</span>
-                   <span class="geo-find">${loc.question ? 'Quiz' : 'Find'}</span>
+                   <span class="geo-find">${loc.question ? 'Quiz' : 'Find · Trouvez'}</span>
                    <span class="geo-name ${loc.question ? 'geo-question' : ''}">${esc(loc.question || loc.name)}</span>
                    <span class="geo-kind">${esc(kindLabel(loc))}</span>
                    <span class="geo-worth">${loc.points} pts</span>`
-                : state === 'explore' ? `<span class="geo-title">Explore</span><span class="geo-sub">Look around Ottawa</span>`
-                : `<span class="geo-title">GeoGame</span><span class="geo-sub">How well do you know Ottawa?</span>`;
+                : state === 'explore' ? `<span class="geo-title">Explore <span class="bi-fri">/ Explorer</span></span><span class="geo-sub">Look around Ottawa <span class="bi-fri">/ Explorez Ottawa</span></span>`
+                : `<span class="geo-title">GeoGame</span><span class="geo-sub">How well do you know Ottawa? <span class="bi-fri">/ Connaissez-vous bien Ottawa?</span></span>`;
         }
         const hint = overlay.querySelector('#geo-hint');
-        const h = state === 'lobby' ? (inputKind === 'mouse' ? 'Click a button to start · or press A on a controller' : 'D-pad to choose · A to start · Hold START for home')
-            : ['map', 'zoom', 'steal'].includes(state) ? (inputKind === 'mouse' && mode === 1 ? 'Move the mouse and click where it is'
-                : 'D-pad to aim (hold to go faster) · A to lock in · Hold START to quit')
-            : state === 'reveal' ? 'Press A (or click) for the next place'
-            : state === 'end' ? 'D-pad to choose · A to confirm · Hold START for home'
-            : state === 'name' ? 'D-pad to pick letters · A to type · START when done'
-            : state === 'explore' ? (inputKind === 'mouse' ? 'Drag to move · scroll to zoom · Done when finished'
-                : 'D-pad to move · A zoom in · B zoom out · START when done') : '';
-        if (hint.textContent !== h) hint.textContent = h;
+        const h = state === 'lobby' ? (inputKind === 'mouse' ? bi('Click a button to start · or press A on a controller', 'Cliquez sur un bouton pour commencer · ou appuyez sur A')
+                : bi('D-pad to choose · A to start · Hold START for home', 'Croix : choisir · A : commencer · Maintenez START : accueil'))
+            : ['map', 'zoom', 'steal'].includes(state) ? (inputKind === 'mouse' && mode === 1 ? bi('Move the mouse and click where it is', 'Déplacez la souris et cliquez sur le lieu')
+                : bi('D-pad to aim (hold to go faster) · A to lock in · Hold START to quit', 'Croix : viser (maintenez pour aller plus vite) · A : valider · Maintenez START : quitter'))
+            : state === 'reveal' ? bi('Press A (or click) for the next place', 'Appuyez sur A (ou cliquez) pour le lieu suivant')
+            : state === 'end' ? bi('D-pad to choose · A to confirm · Hold START for home', 'Croix : choisir · A : confirmer · Maintenez START : accueil')
+            : state === 'name' ? bi('D-pad to pick letters · A to type · START when done', 'Croix : choisir les lettres · A : écrire · START : terminer')
+            : state === 'explore' ? (inputKind === 'mouse' ? bi('Drag to move · scroll to zoom · Done when finished', 'Glissez pour bouger · molette pour zoomer · Terminé pour finir')
+                : bi('D-pad to move · A zoom in · B zoom out · START when done', 'Croix : bouger · A : zoom avant · B : zoom arrière · START : terminer')) : '';
+        if (hint.dataset.h !== h) { hint.dataset.h = h; hint.innerHTML = h; }
     }
 
     function banner(html, color) {
@@ -1100,7 +1116,7 @@
     }
 
     function leaderboardHtml(highlightScore) {
-        if (!leaderboard.length) return '<div class="geo-lb-empty">No scores yet. Be the first!</div>';
+        if (!leaderboard.length) return `<div class="geo-lb-empty">${bi('No scores yet. Be the first!', 'Aucun pointage pour l\'instant. Soyez le premier!')}</div>`;
         return '<ol class="geo-lb">' + leaderboard.map(s =>
             `<li class="${highlightScore && s.score === highlightScore ? 'me' : ''}"><span>${esc(s.name)}</span><b>${s.score}</b></li>`).join('') + '</ol>';
     }
@@ -1116,15 +1132,15 @@
                 <span class="geo-fr">Trouvez le lieu sur la carte d'Ottawa.</span></p>
                 <div class="geo-modes">
                     <button class="geo-mode ${lobbyPick === 0 ? 'sel' : ''}" data-act="start" data-arg="1">
-                        <b>1 Player</b><span>Mouse or controller</span></button>
+                        <b>1 Player</b><span>Mouse or controller</span><span class="geo-mode-fr">1 joueur · souris ou manette</span></button>
                     <button class="geo-mode ${lobbyPick === 1 ? 'sel' : ''}" data-act="start" data-arg="2">
-                        <b>2 Players</b><span>Two controllers, guess at the same time</span></button>
+                        <b>2 Players</b><span>Two controllers, guess at the same time</span><span class="geo-mode-fr">2 joueurs · deux manettes, en même temps</span></button>
                     <button class="geo-mode ${lobbyPick === 2 ? 'sel' : ''}" data-act="explore">
-                        <b>Explore</b><span>Look around the map, no timer</span></button>
+                        <b>Explore</b><span>Look around the map, no timer</span><span class="geo-mode-fr">Explorer · la carte, sans chrono</span></button>
                 </div>
                 ${lobbyPick === 1 ? `<div class="geo-join">${[1, 2].map(s => {
                     const ready = Object.values(padSlot).includes(s);
-                    return `<span class="${ready ? 'ok' : ''}" style="--c:${PLAYER_COLORS[s]}">P${s} ${ready ? 'ready' : '· press A'}</span>`;
+                    return `<span class="${ready ? 'ok' : ''}" style="--c:${PLAYER_COLORS[s]}">P${s} ${ready ? 'ready · prêt' : '· press A · appuyez sur A'}</span>`;
                 }).join('')}</div>` : ''}
                 ${typeof ControllerGuide !== 'undefined' ? `<div class="geo-guide">${ControllerGuide.panel({
                     compact: true,
@@ -1135,49 +1151,49 @@
                     ],
                 })}</div>` : ''}
                 <ul class="geo-rules">
-                    <li><b>Direct hit</b> (within ${fmtDist(S('geo.hit_radius_m'))}): full points</li>
-                    <li><b>Close</b> (within ${fmtDist(S('geo.near_radius_m'))}): a zoomed-in second chance</li>
-                    <li>2 players: first direct hit gets a speed bonus; a missed second chance can be stolen</li>
+                    <li><b>Direct hit</b> (within ${fmtDist(S('geo.hit_radius_m'))}): full points<span class="bi-fr">En plein dans le mille (moins de ${fmtDist(S('geo.hit_radius_m'))}) : tous les points</span></li>
+                    <li><b>Close</b> (within ${fmtDist(S('geo.near_radius_m'))}): a zoomed-in second chance<span class="bi-fr">Proche (moins de ${fmtDist(S('geo.near_radius_m'))}) : deuxième chance avec zoom</span></li>
+                    <li>2 players: first direct hit gets a speed bonus; a missed second chance can be stolen<span class="bi-fr">À 2 joueurs : le premier dans le mille gagne un bonus de vitesse; une deuxième chance ratée peut être volée</span></li>
                 </ul>
-                ${msg || mapError || loading ? `<p class="geo-msg">${esc(msg || mapError || 'Loading the map…')}</p>` : ''}
-                <div class="geo-side-lb"><h3>Top scores (1 player)</h3>${leaderboardHtml()}</div>
-                <button class="geo-link ${lobbyPick === 3 ? 'sel' : ''}" data-act="home">Back to home</button>`;
+                ${msg || mapError || loading ? `<p class="geo-msg">${msgHtml(msg || mapError || 'Loading the map…')}</p>` : ''}
+                <div class="geo-side-lb"><h3>${bi('Top scores (1 player)', 'Meilleurs pointages (1 joueur)')}</h3>${leaderboardHtml()}</div>
+                <button class="geo-link ${lobbyPick === 3 ? 'sel' : ''}" data-act="home">Back to home <span class="bi-fri">/ Retour à l'accueil</span></button>`;
         } else if (state === 'explore') {
             html = `<div class="geo-explore-bar">
                 <button class="geo-btn geo-btn-2" data-act="zoomout">−</button>
                 <button class="geo-btn geo-btn-2" data-act="zoomin">+</button>
-                <button class="geo-btn" data-act="lobby">Done</button></div>`;
+                <button class="geo-btn" data-act="lobby">Done <span class="bi-fri">/ Terminé</span></button></div>`;
         } else if (state === 'reveal' && reveal) {
             html = `<div class="geo-reveal ${reveal.tone}">
-                <h3>${esc(reveal.title)}</h3>
+                <h3>${reveal.title}</h3>
                 ${reveal.lines.map(l => `<div>${l}</div>`).join('')}
                 <div class="geo-answer"><b>${esc(loc.name)}</b>${loc.address ? ' · ' + esc(loc.address) : ''}</div>
                 ${loc.hint ? `<div class="geo-hinttext">${esc(loc.hint)}</div>` : ''}
-                <button class="geo-btn" data-act="next">${round + 1 >= deal.length ? 'Results' : 'Next place'} ▶</button>
+                <button class="geo-btn" data-act="next">${round + 1 >= deal.length ? biInline('Results', 'Résultats') : biInline('Next place', 'Lieu suivant')} ▶</button>
             </div>`;
         } else if (state === 'end') {
             const best = Math.max(...players.map(p => p.score));
             const winners = players.filter(p => p.score === best);
-            const title = mode === 1 ? `You scored ${players[0].score}`
-                : winners.length > 1 ? `It's a tie at ${best}!` : `Player ${winners[0].slot} wins!`;
-            html = `<h2>${esc(title)}</h2>
+            const title = mode === 1 ? bi(`You scored ${players[0].score}`, `Votre pointage : ${players[0].score}`)
+                : winners.length > 1 ? bi(`It's a tie at ${best}!`, `Égalité à ${best}!`) : bi(`Player ${winners[0].slot} wins!`, `Le joueur ${winners[0].slot} gagne!`);
+            html = `<h2>${title}</h2>
                 <div class="geo-final">${players.map(p => `
                     <div class="geo-final-p" style="--c:${p.color}">
                         <span class="geo-badge">P${p.slot}</span><b>${p.score}</b>
-                        <span>${p.hits} of ${deal.length} found${p.dist.length ? ' · typical miss ' + fmtDist(median(p.dist)) : ''}</span>
+                        <span>${p.hits} of ${deal.length} found${p.dist.length ? ' · typical miss ' + fmtDist(median(p.dist)) : ''}<span class="bi-fr">${p.hits} sur ${deal.length} trouvés${p.dist.length ? ' · écart typique ' + fmtDist(median(p.dist)) : ''}</span></span>
                     </div>`).join('')}</div>
-                <div class="geo-side-lb"><h3>Top scores (1 player)</h3>${leaderboardHtml(mode === 1 ? players[0].score : 0)}</div>
+                <div class="geo-side-lb"><h3>${bi('Top scores (1 player)', 'Meilleurs pointages (1 joueur)')}</h3>${leaderboardHtml(mode === 1 ? players[0].score : 0)}</div>
                 <div class="geo-actions">
-                    <button class="geo-btn ${endPick === 0 ? 'sel' : 'geo-btn-2'}" data-act="again">Play again</button>
-                    <button class="geo-btn ${endPick === 1 ? 'sel' : 'geo-btn-2'}" data-act="home">Home</button>
+                    <button class="geo-btn ${endPick === 0 ? 'sel' : 'geo-btn-2'}" data-act="again">Play again <span class="bi-fri">/ Rejouer</span></button>
+                    <button class="geo-btn ${endPick === 1 ? 'sel' : 'geo-btn-2'}" data-act="home">Home <span class="bi-fri">/ Accueil</span></button>
                 </div>`;
         } else if (state === 'name') {
-            html = `<h2>Top score: ${nameScore}!</h2>
-                <p class="geo-lead">Enter your name for the leaderboard</p>
-                <div class="geo-name-field">${esc(nameText) || '<span class="geo-ph">NAME</span>'}</div>
+            html = `<h2>${bi(`Top score: ${nameScore}!`, `Meilleur pointage : ${nameScore}!`)}</h2>
+                <p class="geo-lead">${bi('Enter your name for the leaderboard', 'Entrez votre nom pour le classement')}</p>
+                <div class="geo-name-field">${esc(nameText) || '<span class="geo-ph">NAME · NOM</span>'}</div>
                 <div class="geo-keys">${LETTERS.map((k, i) =>
                     `<button class="geo-key ${i === nameFocus ? 'focus' : ''} ${k.length > 1 ? 'wide' : ''}" data-act="key" data-arg="${k}">${k === 'DEL' ? '⌫' : k}</button>`).join('')}</div>
-                <button class="geo-link" data-act="skipname">No thank you</button>`;
+                <button class="geo-link" data-act="skipname">No thank you <span class="bi-fri">/ Non merci</span></button>`;
         }
         panel.innerHTML = html;
         panel.className = 'geo-panel' + (html ? '' : ' hidden') + (state === 'reveal' ? ' geo-panel-reveal' : '') +
