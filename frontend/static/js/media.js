@@ -54,8 +54,7 @@ function selectCategory(category) {
     videoPlayer.pause();
     videoPlayer.src = '';
     videoPlayer.style.display = 'none';
-    pdfViewer.src = '';
-    pdfViewer.style.display = 'none';
+    if (window.pdfViewClose) pdfViewClose(); else pdfViewer.style.display = 'none';
     videoPlaceholder.style.display = 'flex';
     videoTitle.textContent = '';
 
@@ -118,8 +117,7 @@ async function selectSkill(skillFolder, skillName) {
     videoPlayer.pause();
     videoPlayer.src = '';
     videoPlayer.style.display = 'none';
-    pdfViewer.src = '';
-    pdfViewer.style.display = 'none';
+    if (window.pdfViewClose) pdfViewClose(); else pdfViewer.style.display = 'none';
 
     videoPlaceholder.style.display = 'flex';
     videoTitle.textContent = '';
@@ -205,12 +203,10 @@ function playContent(evt, category, skill, filename, title, type) {
         videoPlayer.pause();
         videoPlayer.style.display = 'none';
 
-        pdfViewer.src = `${contentUrl}?t=${Date.now()}#toolbar=0&navpanes=0&pagemode=none&view=FitH&scrollbar=0`;
-        pdfViewer.style.display = 'block';
+        pdfViewOpen(contentUrl);
     } else {
         // Show Video
-        pdfViewer.style.display = 'none';
-        pdfViewer.src = '';
+        if (window.pdfViewClose) pdfViewClose();
 
         videoPlayer.src = contentUrl;
         videoPlayer.style.display = 'block';

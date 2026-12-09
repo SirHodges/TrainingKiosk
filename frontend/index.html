@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SkillPlayer - Video Learning</title>
-    <link rel="stylesheet" href="/static/style.css?v=20261209h">
+    <link rel="stylesheet" href="/static/style.css?v=20261209j">
     <link rel="stylesheet" href="/static/geogame.css?v=20261209c">
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
     <script>
@@ -117,10 +117,12 @@
                 </nav>
                 <!-- Controller help for SkillPlayer (skillnav.js) -->
                 <div class="sp-pad-hint">
-                    <div><span class="sp-key">▲▼</span> Topic <i>/ Sujet</i></div>
+                    <div class="sp-hint-video"><span class="sp-key">▲▼</span> Topic <i>/ Sujet</i></div>
                     <div><span class="sp-key">◀▶</span> File <i>/ Fichier</i></div>
+                    <div class="sp-hint-pdf"><span class="sp-key">▲▼</span> Scroll <i>/ Défiler</i></div>
                     <div><span class="sp-key sp-key-a">A</span> Play <i>/ Lire</i></div>
-                    <div><span class="sp-key sp-key-a">B</span> Pause <i>/ Pause</i></div>
+                    <div class="sp-hint-video"><span class="sp-key sp-key-a">B</span> Pause <i>/ Pause</i></div>
+                    <div class="sp-hint-pdf"><span class="sp-key sp-key-a">B</span> Close PDF <i>/ Fermer</i></div>
                 </div>
                 <div class="sidebar-footer">
                     <p>Views <span class="bi-fri">/ Vues</span> : <span id="total-views">0</span></p>
@@ -171,7 +173,7 @@
                         <video id="video-player" class="video-player" controls style="display: none;">
                             Your browser does not support the video tag.
                         </video>
-                        <iframe id="pdf-viewer" class="pdf-viewer" style="display: none; border: none;"></iframe>
+                        <div id="pdf-viewer" class="pdf-viewer" style="display: none;"></div>
                     </div>
                     <div class="video-title" id="video-title"></div>
                 </section>
@@ -528,7 +530,7 @@
                 <script src="/static/js/settings.js?v=20261209d"></script>
                 <script src="/static/js/sfx.js?v=20261209f"></script>
                 <script src="/static/js/audio.js?v=20261127c"></script>
-                <script src="/static/js/media.js?v=20261209g"></script>
+                <script src="/static/js/media.js?v=20261209j"></script>
                 <script src="/static/js/quiz.js?v=20261209f"></script>
                 <script src="/static/js/leaderboard.js?v=20261209f"></script>
                 <script src="/static/js/gamepad.js?v=20261209h"></script>
@@ -536,7 +538,8 @@
                 <script src="/static/js/controllerguide.js?v=20261208b"></script>
     <script src="/static/js/home.js?v=20261209f"></script>
     <script src="/static/js/homehold.js?v=20261209f"></script>
-    <script src="/static/js/skillnav.js?v=20261209i"></script>
+    <script src="/static/js/skillnav.js?v=20261209j"></script>
+    <script type="module" src="/static/js/pdfview.js?v=20261209j"></script>
     <script src="/static/js/stats.js?v=20261209d"></script>
     <script src="/static/js/homeboard.js?v=20261209e"></script>
     <script src="/static/js/christmas.js?v=20261209a"></script>

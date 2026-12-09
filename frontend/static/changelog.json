@@ -1,157 +1,162 @@
 [
-    {
-        "version": "4.4",
-        "date": "2026-12-09",
-        "desc": "SkillPlayer: A plays the highlighted file, B pauses/resumes (A is controller button 1, not 3). Fixed double audio: the Pi started the kiosk page twice (labwc autostart and the XDG autostart entry), so a hidden second copy also reacted to the controller; only the XDG entry starts Chromium now."
-    },
-    {
-        "version": "4.3",
-        "date": "2026-12-09",
-        "desc": "SkillPlayer controller navigation (skillnav.js): D-pad up/down moves through topics (opens when you stop), left/right through files, A plays or pauses, L/R bumpers switch category. Gold highlight and a bilingual hint under the topic list. Arrow keys and Enter work too."
-    },
-    {
-        "version": "4.2",
-        "date": "2026-12-09",
-        "desc": "SkillPlayer: topic icons and file buttons fixed (they used a made-up ID instead of the real folder name; names with spaces, brackets or apostrophes now work). Memory sticks are mounted by the kiosk itself (scripts/usb-automount): no desktop popups over the kiosk, and NTFS sticks not safely removed from Windows open read-only instead of failing."
-    },
-    {
-        "version": "4.1",
-        "date": "2026-12-09",
-        "desc": "Quiet lobby sound effects made in code (sfx.js): menu moves, quiz countdown, wrong answers, skips, streaks, steals, time's up, leaderboard fanfare, GeoGame countdown/lock-in/hit/near/miss, Asteroids, secret code. Settings > Kiosk > Sound effects switch. Chromium now starts with --autoplay-policy=no-user-gesture-required so sounds play for controller-only players."
-    },
-    {
-        "version": "4.0",
-        "date": "2026-12-09",
-        "desc": "Operational release. Home screen: three activities (SkillPlayer, Quiz Challenge, GeoGame beta), Quiz Challenge top scores, controller guide and a What's new panel (frontend/static/patchnotes.json). Canadian French on player screens. Settings > Stats usage tracking. Full GeoGame aerial photos."
-    },
-    {
-        "version": "3.8",
-        "date": "2026-12-09",
-        "desc": "Settings > Stats: visits, time in use, busiest hours (day x hour chart), activities opened, Quiz Challenge and GeoGame games with 2-player wins, leaderboard entries, Asteroids unlocks and scores, SkillPlayer plays, idle returns and recent activity. New usage log (database v6)."
-    },
-    {
-        "version": "3.7",
-        "date": "2026-12-09",
-        "desc": "GeoGame merged into main as a beta: BETA stamp on its home tile and in its lobby."
-    },
-    {
-        "version": "3.6",
-        "date": "2026-12-09",
-        "desc": "Canadian French added alongside the English on player screens: Quiz Challenge (rules, controller pairing, in-game messages, streaks, end screen, name entry, leaderboard), SkillPlayer messages, and GeoGame (lobby, rounds, results, end screen, name entry). Settings stay English."
-    },
-    {
-        "version": "3.5",
-        "date": "2026-12-09",
-        "desc": "Home screen: Quiz Challenge top scores shown beside the controller guide, with the score to beat. The idle full-screen controller guide was removed so the three activities always show. Controller guides on the home screen, before each game, and hold START to go home."
-    },
-    {
-        "version": "3.4",
-        "date": "2026-12-02",
-        "desc": "GeoGame: find places on an offline map of Ottawa (Kanata to Orléans to Findlay Creek), 1 player (mouse or controller) or 2 players at once. Near misses get a zoomed-in second chance; in 2 players a missed second chance can be stolen. Own leaderboard and Settings > GeoGame. Old unused GeoGame leftovers removed."
-    },
-    {
-        "version": "3.3",
-        "date": "2026-11-27",
-        "desc": "Two question sets: Main (the real questions, synced) and Test. Old copies of Main are always kept. Automatic sync whenever the website is reachable."
-    },
-    {
-        "version": "3.2",
-        "date": "2026-11-27",
-        "desc": "Question sets: Website (live, synced), Test questions, Original bank and Memory stick, picked in Settings > Quiz Challenge. Each set keeps its own tag filter. Only answers to the Website set are sent to the website."
-    },
-    {
-        "version": "3.1",
-        "date": "2026-11-27",
-        "desc": "Question Bank sync with OPSTraining.ca: Sync now downloads the approved questions and sends per-question answer totals. Load questions from a memory stick. Quiz question filter by tags. Update branch setting for a prototype kiosk."
-    },
-    {
-        "version": "3.0",
-        "date": "2026-11-27",
-        "desc": "New home screen, hidden Settings page (hold SELECT + START, then the code) with Quiz, Leaderboard, SkillPlayer and Kiosk options plus a sign-in log, idle return to home, controller name entry, and a secret. Calibration and Review modes moved online."
-    },
-    {
-        "version": "2.8",
-        "date": "2026-03-18",
-        "desc": "Added Deck shuffling logic to reduce chance of repeat questions"
-    },
-    {
-        "version": "2.7",
-        "date": "2026-03-17",
-        "desc": "Various bug fixes, Improved navigation with Gamepad"
-    },
-    {
-        "version": "2.6",
-        "date": "2026-02-17",
-        "desc": "Added password protected review mode to remove inappropriate questions"
-    },
-    {
-        "version": "2.5",
-        "date": "2026-02-03",
-        "desc": "Added Calibration mode"
-    },
-    {
-        "version": "2.4",
-        "date": "2026-02-03 11:30",
-        "desc": "2 player Skip/Steal mechanic added. Debug Terminal added"
-    },
-    {
-        "version": "2.3",
-        "date": "2026-01-29 11:50",
-        "desc": "Added support for two player head to head competition with split screen and independent timers"
-    },
-    {
-        "version": "2.2",
-        "date": "2026-01-28 11:50",
-        "desc": "Added single player USB gamepad support with diamond layout for quiz answers"
-    },
-    {
-        "version": "2.1",
-        "date": "2026-01-27 18:25",
-        "desc": "Added Admin Menu with Update, Reset Scores, and Version History"
-    },
-    {
-        "version": "1.8",
-        "date": "2026-01-27 16:05",
-        "desc": "added GitHub support"
-    },
-    {
-        "version": "1.7",
-        "date": "2026-01-26 16:00",
-        "desc": "Implemented question hashing, fixed randomization, and improved server process management"
-    },
-    {
-        "version": "1.6",
-        "date": "2026-01-23 11:30",
-        "desc": "Added detailed stats tooltip (Correct, Wrong, Skips, Streaks) on leaderboard hover"
-    },
-    {
-        "version": "1.5",
-        "date": "2026-01-23 11:00",
-        "desc": "Added volume slider and removed error sound"
-    },
-    {
-        "version": "1.4",
-        "date": "2026-01-23 10:45",
-        "desc": "Added Right/Wrong sound effects"
-    },
-    {
-        "version": "1.3",
-        "date": "2026-01-23 10:30",
-        "desc": "Added \"No thank you\" button and flashing leaderboard placeholder"
-    },
-    {
-        "version": "1.2",
-        "date": "2026-01-23 10:15",
-        "desc": "Updated leaderboard layout to side-by-side"
-    },
-    {
-        "version": "1.1",
-        "date": "2026-01-23 10:00",
-        "desc": "Updated streak bonus to require 3+ correct answers"
-    },
-    {
-        "version": "1.0",
-        "date": "2026-01-23 09:45",
-        "desc": "Increased name length to 10 characters"
-    }
+  {
+    "version": "4.5",
+    "date": "2026-12-09",
+    "desc": "SkillPlayer PDFs now use the bundled pdf.js viewer (offline) instead of Chromium's built-in one, which the controller could not scroll. With a PDF open, D-pad up/down scrolls it and B closes it; up/down change topic again once it is closed. The on-screen controller help switches to match."
+  },
+  {
+    "version": "4.4",
+    "date": "2026-12-09",
+    "desc": "SkillPlayer: A plays the highlighted file, B pauses/resumes (A is controller button 1, not 3). Fixed double audio: the Pi started the kiosk page twice (labwc autostart and the XDG autostart entry), so a hidden second copy also reacted to the controller; only the XDG entry starts Chromium now."
+  },
+  {
+    "version": "4.3",
+    "date": "2026-12-09",
+    "desc": "SkillPlayer controller navigation (skillnav.js): D-pad up/down moves through topics (opens when you stop), left/right through files, A plays or pauses, L/R bumpers switch category. Gold highlight and a bilingual hint under the topic list. Arrow keys and Enter work too."
+  },
+  {
+    "version": "4.2",
+    "date": "2026-12-09",
+    "desc": "SkillPlayer: topic icons and file buttons fixed (they used a made-up ID instead of the real folder name; names with spaces, brackets or apostrophes now work). Memory sticks are mounted by the kiosk itself (scripts/usb-automount): no desktop popups over the kiosk, and NTFS sticks not safely removed from Windows open read-only instead of failing."
+  },
+  {
+    "version": "4.1",
+    "date": "2026-12-09",
+    "desc": "Quiet lobby sound effects made in code (sfx.js): menu moves, quiz countdown, wrong answers, skips, streaks, steals, time's up, leaderboard fanfare, GeoGame countdown/lock-in/hit/near/miss, Asteroids, secret code. Settings > Kiosk > Sound effects switch. Chromium now starts with --autoplay-policy=no-user-gesture-required so sounds play for controller-only players."
+  },
+  {
+    "version": "4.0",
+    "date": "2026-12-09",
+    "desc": "Operational release. Home screen: three activities (SkillPlayer, Quiz Challenge, GeoGame beta), Quiz Challenge top scores, controller guide and a What's new panel (frontend/static/patchnotes.json). Canadian French on player screens. Settings > Stats usage tracking. Full GeoGame aerial photos."
+  },
+  {
+    "version": "3.8",
+    "date": "2026-12-09",
+    "desc": "Settings > Stats: visits, time in use, busiest hours (day x hour chart), activities opened, Quiz Challenge and GeoGame games with 2-player wins, leaderboard entries, Asteroids unlocks and scores, SkillPlayer plays, idle returns and recent activity. New usage log (database v6)."
+  },
+  {
+    "version": "3.7",
+    "date": "2026-12-09",
+    "desc": "GeoGame merged into main as a beta: BETA stamp on its home tile and in its lobby."
+  },
+  {
+    "version": "3.6",
+    "date": "2026-12-09",
+    "desc": "Canadian French added alongside the English on player screens: Quiz Challenge (rules, controller pairing, in-game messages, streaks, end screen, name entry, leaderboard), SkillPlayer messages, and GeoGame (lobby, rounds, results, end screen, name entry). Settings stay English."
+  },
+  {
+    "version": "3.5",
+    "date": "2026-12-09",
+    "desc": "Home screen: Quiz Challenge top scores shown beside the controller guide, with the score to beat. The idle full-screen controller guide was removed so the three activities always show. Controller guides on the home screen, before each game, and hold START to go home."
+  },
+  {
+    "version": "3.4",
+    "date": "2026-12-02",
+    "desc": "GeoGame: find places on an offline map of Ottawa (Kanata to Orléans to Findlay Creek), 1 player (mouse or controller) or 2 players at once. Near misses get a zoomed-in second chance; in 2 players a missed second chance can be stolen. Own leaderboard and Settings > GeoGame. Old unused GeoGame leftovers removed."
+  },
+  {
+    "version": "3.3",
+    "date": "2026-11-27",
+    "desc": "Two question sets: Main (the real questions, synced) and Test. Old copies of Main are always kept. Automatic sync whenever the website is reachable."
+  },
+  {
+    "version": "3.2",
+    "date": "2026-11-27",
+    "desc": "Question sets: Website (live, synced), Test questions, Original bank and Memory stick, picked in Settings > Quiz Challenge. Each set keeps its own tag filter. Only answers to the Website set are sent to the website."
+  },
+  {
+    "version": "3.1",
+    "date": "2026-11-27",
+    "desc": "Question Bank sync with OPSTraining.ca: Sync now downloads the approved questions and sends per-question answer totals. Load questions from a memory stick. Quiz question filter by tags. Update branch setting for a prototype kiosk."
+  },
+  {
+    "version": "3.0",
+    "date": "2026-11-27",
+    "desc": "New home screen, hidden Settings page (hold SELECT + START, then the code) with Quiz, Leaderboard, SkillPlayer and Kiosk options plus a sign-in log, idle return to home, controller name entry, and a secret. Calibration and Review modes moved online."
+  },
+  {
+    "version": "2.8",
+    "date": "2026-03-18",
+    "desc": "Added Deck shuffling logic to reduce chance of repeat questions"
+  },
+  {
+    "version": "2.7",
+    "date": "2026-03-17",
+    "desc": "Various bug fixes, Improved navigation with Gamepad"
+  },
+  {
+    "version": "2.6",
+    "date": "2026-02-17",
+    "desc": "Added password protected review mode to remove inappropriate questions"
+  },
+  {
+    "version": "2.5",
+    "date": "2026-02-03",
+    "desc": "Added Calibration mode"
+  },
+  {
+    "version": "2.4",
+    "date": "2026-02-03 11:30",
+    "desc": "2 player Skip/Steal mechanic added. Debug Terminal added"
+  },
+  {
+    "version": "2.3",
+    "date": "2026-01-29 11:50",
+    "desc": "Added support for two player head to head competition with split screen and independent timers"
+  },
+  {
+    "version": "2.2",
+    "date": "2026-01-28 11:50",
+    "desc": "Added single player USB gamepad support with diamond layout for quiz answers"
+  },
+  {
+    "version": "2.1",
+    "date": "2026-01-27 18:25",
+    "desc": "Added Admin Menu with Update, Reset Scores, and Version History"
+  },
+  {
+    "version": "1.8",
+    "date": "2026-01-27 16:05",
+    "desc": "added GitHub support"
+  },
+  {
+    "version": "1.7",
+    "date": "2026-01-26 16:00",
+    "desc": "Implemented question hashing, fixed randomization, and improved server process management"
+  },
+  {
+    "version": "1.6",
+    "date": "2026-01-23 11:30",
+    "desc": "Added detailed stats tooltip (Correct, Wrong, Skips, Streaks) on leaderboard hover"
+  },
+  {
+    "version": "1.5",
+    "date": "2026-01-23 11:00",
+    "desc": "Added volume slider and removed error sound"
+  },
+  {
+    "version": "1.4",
+    "date": "2026-01-23 10:45",
+    "desc": "Added Right/Wrong sound effects"
+  },
+  {
+    "version": "1.3",
+    "date": "2026-01-23 10:30",
+    "desc": "Added \"No thank you\" button and flashing leaderboard placeholder"
+  },
+  {
+    "version": "1.2",
+    "date": "2026-01-23 10:15",
+    "desc": "Updated leaderboard layout to side-by-side"
+  },
+  {
+    "version": "1.1",
+    "date": "2026-01-23 10:00",
+    "desc": "Updated streak bonus to require 3+ correct answers"
+  },
+  {
+    "version": "1.0",
+    "date": "2026-01-23 09:45",
+    "desc": "Increased name length to 10 characters"
+  }
 ]

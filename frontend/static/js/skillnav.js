@@ -5,6 +5,7 @@
    D-pad left/right : move through the files at the bottom
    A             : play the highlighted file (resumes it if it is the paused video)
    B             : pause / resume the video
+   With a PDF open: up/down scroll the PDF, B closes it (up/down go back to topics)
    (Controller button numbers, as the quiz labels them: 0 = X, 1 = A, 2 = B, 3 = Y)
    L / R bumpers : switch category tab (only if there is more than one)
    SELECT or hold START go home as everywhere else (home.js, homehold.js).
@@ -85,8 +86,18 @@ function skillNavPress() {
     card.click();
 }
 
-// B: pause / resume the video that's showing
+const skillNavPdfOpen = () => typeof pdfViewIsOpen === 'function' && pdfViewIsOpen();
+
+// B: pause / resume the video that's showing, or close the PDF
 function skillNavPause() {
+    if (skillNavPdfOpen()) {
+        pdfViewClose();
+        document.getElementById('video-placeholder').style.display = 'flex';
+        document.getElementById('video-title').textContent = '';
+        document.querySelectorAll('#videos-grid .video-card.active').forEach(c => c.classList.remove('active'));
+        skillNavSound('back');
+        return;
+    }
     const video = skillNavVideoShowing();
     if (!video) return;
     if (video.paused) video.play().catch(() => { }); else video.pause();
@@ -106,8 +117,9 @@ function skillNavCategory(step) {
 // Called from gamepad.js. Return true when SkillPlayer used the event.
 function skillNavDpad(direction) {
     if (!skillNavActive()) return false;
-    if (direction === 'up') skillNavMoveSkill(-1);
-    else if (direction === 'down') skillNavMoveSkill(1);
+    const pdf = skillNavPdfOpen();
+    if (direction === 'up') pdf ? pdfViewScroll(-1) : skillNavMoveSkill(-1);
+    else if (direction === 'down') pdf ? pdfViewScroll(1) : skillNavMoveSkill(1);
     else if (direction === 'left') skillNavMoveFile(-1);
     else if (direction === 'right') skillNavMoveFile(1);
     return true;
@@ -156,3 +168,13 @@ document.addEventListener('keydown', e => {
     else if (e.key === 'Enter') { skillNavPress(); e.preventDefault(); }
     else if (e.key === ' ') { skillNavPause(); e.preventDefault(); }
 });
+
+// Swap the on-screen controller help between video mode and PDF mode
+(function skillNavHintWatch() {
+    const hint = document.querySelector('.sp-pad-hint');
+    const box = document.getElementById('pdf-viewer');
+    if (!hint || !box) return;
+    const sync = () => hint.classList.toggle('pdf-mode', box.style.display !== 'none');
+    new MutationObserver(sync).observe(box, { attributes: true, attributeFilter: ['style'] });
+    sync();
+})();
