@@ -42,6 +42,9 @@ socket.on('gamepad_button', (data) => {
     // Home screen picks / SELECT = go home (see home.js)
     if (typeof homeHandleButton === 'function' && homeHandleButton(data)) return;
 
+    // SkillPlayer: A plays the highlighted file, bumpers switch category (see skillnav.js)
+    if (typeof skillNavButton === 'function' && skillNavButton(data)) return;
+
     // AUTO-SELECT: If we're on the quiz start screen, auto-switch to gamepad mode
     const startScreen = document.getElementById('quiz-start-screen');
     if (startScreen && startScreen.classList.contains('active') && currentAppMode === 'quiz') {
@@ -198,6 +201,9 @@ socket.on('gamepad_dpad', function (data) {
 
     // Home screen: left/right moves between the two cards
     if (typeof homeHandleDpad === 'function' && homeHandleDpad(data.direction)) return;
+
+    // SkillPlayer: up/down = topics, left/right = files (see skillnav.js)
+    if (typeof skillNavDpad === 'function' && skillNavDpad(data.direction)) return;
 
     // Auto-select gamepad mode if not already
     if (inputMode !== 'gamepad') {

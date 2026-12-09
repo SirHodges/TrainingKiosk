@@ -3658,3 +3658,26 @@ body.at-home .home-card-icon { width: 112px; height: 112px; margin-bottom: 8px; 
 .hn-icon { font-size: 1.3rem; line-height: 1.3; }
 .hn-en { font-size: 0.98rem; line-height: 1.35; }
 .hn-fr { font-size: 0.85rem; line-height: 1.3; color: var(--text-muted); font-style: italic; margin-top: 2px; }
+
+/* ---------- SkillPlayer controller focus (skillnav.js) ---------- */
+.skill-btn.pad-focus, .video-card.pad-focus {
+    outline: 3px solid #ffd166;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 6px rgba(255, 209, 102, 0.18);
+}
+.sp-pad-hint {
+    margin: 8px 16px 6px;
+    padding: 10px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.03);
+    display: flex; flex-direction: column; gap: 6px;
+    font-size: 0.85rem; color: var(--text-secondary);
+}
+.sp-pad-hint i { color: var(--text-muted); }
+.sp-key {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 34px; margin-right: 8px; padding: 1px 6px;
+    border-radius: 6px; background: #2a2a4a; color: #fff; font-weight: 700; font-size: 0.8rem;
+}
+.sp-key-a { background: #6c5ce7; border-radius: 50%; min-width: 22px; height: 22px; padding: 0; }

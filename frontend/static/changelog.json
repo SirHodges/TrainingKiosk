@@ -1,5 +1,10 @@
 [
     {
+        "version": "4.3",
+        "date": "2026-12-09",
+        "desc": "SkillPlayer controller navigation (skillnav.js): D-pad up/down moves through topics (opens when you stop), left/right through files, A plays or pauses, L/R bumpers switch category. Gold highlight and a bilingual hint under the topic list. Arrow keys and Enter work too."
+    },
+    {
         "version": "4.2",
         "date": "2026-12-09",
         "desc": "SkillPlayer: topic icons and file buttons fixed (they used a made-up ID instead of the real folder name; names with spaces, brackets or apostrophes now work). Memory sticks are mounted by the kiosk itself (scripts/usb-automount): no desktop popups over the kiosk, and NTFS sticks not safely removed from Windows open read-only instead of failing."
