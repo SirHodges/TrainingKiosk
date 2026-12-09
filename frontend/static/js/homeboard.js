@@ -73,3 +73,27 @@ homeBoardRefresh();
 setInterval(() => {
     if (typeof isAtHome !== 'function' || isAtHome()) homeBoardRefresh();
 }, HOME_BOARD_REFRESH_MS);
+
+// ---------- What's new (bottom right of the home screen) ----------
+// Player-facing patch notes live in /static/patchnotes.json; the first 3 are shown.
+const HOME_NEWS_COUNT = 3;
+
+async function homeNewsLoad() {
+    const el = document.getElementById('home-news');
+    if (!el) return;
+    try {
+        const res = await fetch('/static/patchnotes.json?t=' + Date.now());
+        const data = await res.json();
+        const notes = (data.notes || []).slice(0, HOME_NEWS_COUNT);
+        if (!notes.length) { el.innerHTML = ''; return; }
+        el.innerHTML = `
+            <div class="hn-head"><span class="hn-title">What's new</span><span class="home-fr">/ Nouveautés</span></div>
+            ${notes.map(n => `<div class="hn-item">
+                <span class="hn-icon">${homeBoardEscape(n.icon || '•')}</span>
+                <div><div class="hn-en">${homeBoardEscape(n.en)}</div><div class="hn-fr">${homeBoardEscape(n.fr || '')}</div></div>
+            </div>`).join('')}`;
+    } catch (e) {
+        el.innerHTML = '';   // no notes file: no panel
+    }
+}
+homeNewsLoad();

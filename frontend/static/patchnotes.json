@@ -1,0 +1,23 @@
+{
+  "_about": "What's new panel on the home screen (homeboard.js). Newest first; the first 3 are shown. Keep each line short.",
+  "notes": [
+    {
+      "date": "2026-12-09",
+      "icon": "🗺️",
+      "en": "New: GeoGame (beta). Find places on a map of Ottawa, alone or head to head.",
+      "fr": "Nouveau : GeoGame (bêta). Trouvez des lieux sur la carte d'Ottawa, seul ou à deux."
+    },
+    {
+      "date": "2026-12-09",
+      "icon": "🏆",
+      "en": "Top scores are now on the home screen. Can you take #1?",
+      "fr": "Les meilleurs pointages sont maintenant à l'accueil. Prendrez-vous la 1re place?"
+    },
+    {
+      "date": "2026-12-09",
+      "icon": "🎮",
+      "en": "Now in French too, with controller help before every game.",
+      "fr": "Maintenant en français aussi, avec l'aide de la manette avant chaque jeu."
+    }
+  ]
+}

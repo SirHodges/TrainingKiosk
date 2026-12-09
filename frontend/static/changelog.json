@@ -1,5 +1,10 @@
 [
     {
+        "version": "4.0",
+        "date": "2026-12-09",
+        "desc": "Operational release. Home screen: three activities (SkillPlayer, Quiz Challenge, GeoGame beta), Quiz Challenge top scores, controller guide and a What's new panel (frontend/static/patchnotes.json). Canadian French on player screens. Settings > Stats usage tracking. Full GeoGame aerial photos."
+    },
+    {
         "version": "3.8",
         "date": "2026-12-09",
         "desc": "Settings > Stats: visits, time in use, busiest hours (day x hour chart), activities opened, Quiz Challenge and GeoGame games with 2-player wins, leaderboard entries, Asteroids unlocks and scores, SkillPlayer plays, idle returns and recent activity. New usage log (database v6)."
