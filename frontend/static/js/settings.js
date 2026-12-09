@@ -385,7 +385,7 @@ function buildCodeOverlay() {
 let settingsAdmin = null;        // { sections, schema, values, signins, version, updated_at }
 let settingsPending = {};        // key -> new value, not saved yet
 let settingsErrors = {};         // key -> message from the server
-let settingsSection = 'kiosk';
+let settingsSection = 'stats';
 let settingsSigninView = null;   // latest /signins answer
 
 function adminFetch(url, options = {}) {
@@ -413,7 +413,7 @@ async function openSettingsPage(failedSinceLast) {
     settingsAdmin = r.data;
     settingsPending = {};
     settingsErrors = {};
-    settingsSection = 'kiosk';
+    settingsSection = 'stats';
     settingsState = 'page';
     document.getElementById('settings-code').classList.add('hidden');
     document.getElementById('settings-page').classList.remove('hidden');
@@ -543,12 +543,14 @@ function renderSettingsSection() {
     if (settingsSection === 'sync') html += syncSectionHtml();
     if (settingsSection === 'geo' && typeof geoSettingsHtml === 'function') html += geoSettingsHtml();
     if (settingsSection === 'system') html += systemSectionHtml();
+    if (settingsSection === 'stats' && typeof statsSectionHtml === 'function') html += statsSectionHtml();
     parkLogConsole();
     main.innerHTML = html;
     main.scrollTop = 0;
 
     if (tagSpecs.length) loadQuestionTags(settingValue('quiz.question_set'));
     if (settingsSection === 'geo' && typeof geoSettingsLoad === 'function') geoSettingsLoad();
+    if (settingsSection === 'stats' && typeof statsLoad === 'function') statsLoad();
     if (settingsSection === 'system') {
         const slot = document.getElementById('sp-log-slot');
         const log = document.getElementById('admin-log-console');

@@ -170,6 +170,7 @@ async function selectSkill(skillId, skillName) {
 // Play a video or show PDF
 function playContent(evt, category, skill, filename, title, type) {
     currentContent = { category, skill, filename, title, type };
+    if (typeof kioskEvent === 'function') kioskEvent('media_play', 'skillplayer', { type, category, skill, file: filename, title });
 
     // Update active state
     document.querySelectorAll('.video-card').forEach(card => {

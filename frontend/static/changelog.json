@@ -1,5 +1,10 @@
 [
     {
+        "version": "3.8",
+        "date": "2026-12-09",
+        "desc": "Settings > Stats: visits, time in use, busiest hours (day x hour chart), activities opened, Quiz Challenge and GeoGame games with 2-player wins, leaderboard entries, Asteroids unlocks and scores, SkillPlayer plays, idle returns and recent activity. New usage log (database v6)."
+    },
+    {
         "version": "3.7",
         "date": "2026-12-09",
         "desc": "GeoGame merged into main as a beta: BETA stamp on its home tile and in its lobby."

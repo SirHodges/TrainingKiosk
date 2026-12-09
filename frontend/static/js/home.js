@@ -20,6 +20,7 @@ function homeSelect(index) {
 function homeActivate(index, inputSource) {
     if (typeof index === 'number') homeSelect(index);
     const mode = HOME_MODES[homeSelectedIndex];
+    if (typeof kioskEvent === 'function') kioskEvent('open', mode, { input: inputSource || 'unknown' });
 
     // GeoGame is a separate full-screen module (geogame.js); it opens over the home screen
     if (mode === 'geo') {

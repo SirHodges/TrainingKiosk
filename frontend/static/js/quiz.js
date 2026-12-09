@@ -275,6 +275,8 @@ function runCountdown() {
             setTimeout(() => {
                 quizCountdownRunning = false;
                 quizIsGameActive = true;
+                window.quizStartedAt = Date.now();
+                if (typeof kioskEvent === 'function') kioskEvent('quiz_start', 'quiz', { players: quizPlayerCount, input: inputMode });
                 showQuizScreen('game');
                 displayQuizQuestion();
                 startQuizTimer();
@@ -1017,10 +1019,34 @@ function pressBackspace() {
     input.value = input.value.slice(0, -1);
 }
 
+// Usage log (stats.js): one quiz_end per finished game. 1-player games wait
+// until we know whether the score made the leaderboard (checkQuizTopScore).
+function quizLogEnd(top10) {
+    if (typeof kioskEvent !== 'function' || !window.quizEndInfo) return;
+    const info = window.quizEndInfo;
+    window.quizEndInfo = null;
+    kioskEvent('quiz_end', 'quiz', Object.assign(info, { top10: !!top10 }));
+}
+
 function endQuiz() {
+    const wasPlaying = quizIsGameActive;
     quizIsGameActive = false;
     clearInterval(quizTimerInterval);
     window.quizEndedAt = Date.now();
+
+    if (wasPlaying) {
+        const two = quizPlayerCount > 1;
+        window.quizEndInfo = {
+            players: two ? 2 : 1,
+            scores: two ? [quizScores.p1, quizScores.p2] : [quizScore],
+            winner: two ? (quizScores.p1 > quizScores.p2 ? 1 : quizScores.p2 > quizScores.p1 ? 2 : 0) : null,
+            reason: quizTimeRemaining <= 0 ? 'time' : (quizCurrentQuestionIndex >= quizQuestions.length ? 'all' : 'stopped'),
+            duration_s: window.quizStartedAt ? Math.round((Date.now() - window.quizStartedAt) / 1000) : null,
+            correct: gameStats.correct, wrong: gameStats.wrong, skips: gameStats.skips, best_streak: gameStats.bestStreak,
+            input: inputMode,
+        };
+        if (two) quizLogEnd(false);
+    }
 
     // End gamepad session if active
     if (socket && socket.connected) {

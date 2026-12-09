@@ -31,7 +31,7 @@ from contextlib import contextmanager
 # Import our settings to get the database path
 from server.config import DATABASE_PATH, DATA_DIR, BASE_DIR
 
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 
 
 def get_db_connection():
@@ -361,12 +361,33 @@ def _migrate_to_5(db):
     ''')
 
 
+def _migrate_to_6(db):
+    """Kiosk usage log for Settings > Stats.
+
+    One row per thing that happened on the kiosk: a visit starting or ending,
+    an activity opened, a game finished (with its result), Asteroids unlocked,
+    a video played... 'detail' is a small JSON object. Times are UTC.
+    """
+    db.execute('''
+        CREATE TABLE IF NOT EXISTS kiosk_events (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            event TEXT NOT NULL,
+            module TEXT,
+            detail TEXT DEFAULT '{}',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    ''')
+    db.execute('CREATE INDEX IF NOT EXISTS idx_kiosk_events_created ON kiosk_events(created_at)')
+    db.execute('CREATE INDEX IF NOT EXISTS idx_kiosk_events_event ON kiosk_events(event, created_at)')
+
+
 MIGRATIONS = [
     (1, _migrate_to_1),
     (2, _migrate_to_2),
     (3, _migrate_to_3),
     (4, _migrate_to_4),
     (5, _migrate_to_5),
+    (6, _migrate_to_6),
 ]
 
 

@@ -33,6 +33,7 @@ SCHEMA_ID = 1
 # ---------------------------------------------------------------------------
 
 SECTIONS = [
+    {'id': 'stats', 'title': 'Stats'},
     {'id': 'kiosk', 'title': 'Kiosk'},
     {'id': 'quiz', 'title': 'Quiz Challenge'},
     {'id': 'geo', 'title': 'GeoGame'},

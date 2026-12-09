@@ -105,7 +105,10 @@ setInterval(() => {
         idleHideToast();
         if (typeof asteroidsIsOpen === 'function' && asteroidsIsOpen()) closeAsteroids();
         if (typeof settingsIsOpen === 'function' && settingsIsOpen()) closeSettings();   // also signs out
-        if (currentAppMode !== 'home') goHome();
+        if (currentAppMode !== 'home') {
+            if (typeof kioskEvent === 'function') kioskEvent('idle_home', null, { from: currentAppMode });
+            goHome();
+        }
         idleLastActivity = Date.now();
     } else if (idleFor >= limit - idleWarnMs()) {
         idleShowToast(Math.ceil((limit - idleFor) / 1000));

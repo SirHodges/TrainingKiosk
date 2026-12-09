@@ -740,6 +740,7 @@
                            locked: false, lockAt: 0, guess: null, score: 0, hits: 0, dist: [], mouseSeen: false });
         }
         msg = null;
+        if (typeof kioskEvent === 'function') kioskEvent('geo_start', 'geo', { players: mode, list: dealList, input: inputKind });
         startRound();
     }
 
@@ -942,6 +943,13 @@
     async function endGame() {
         state = 'end';
         stageSlots = [];
+        if (typeof kioskEvent === 'function') {
+            const sc = players.map(p => p.score);
+            kioskEvent('geo_end', 'geo', {
+                players: mode, scores: sc, hits: players.map(p => p.hits), rounds: deal.length, list: dealList,
+                winner: mode === 2 ? (sc[0] > sc[1] ? 1 : sc[1] > sc[0] ? 2 : 0) : null,
+            });
+        }
         animateView(fullView(), 900);
         nameScore = 0;
         if (mode === 1 && players[0].score > 0) {
@@ -992,6 +1000,7 @@
     const EXPLORE_MAX_S = 4;                 // most zoomed in: 4 screen px per metre
     function startExplore() {
         if (!map) { msg = mapError || 'Loading the map…'; renderPanel(); return; }
+        if (typeof kioskEvent === 'function') kioskEvent('geo_explore', 'geo');
         state = 'explore';
         players = [];
         explore = { ax: 0, ay: 0, drag: null };

@@ -204,6 +204,7 @@
     function gameOver() {
         state = 'over';
         overAt = performance.now();
+        if (typeof kioskEvent === 'function') kioskEvent('asteroids_end', 'asteroids', { score, level });
         newBest = score > best;
         if (newBest) {
             best = score;

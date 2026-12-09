@@ -63,6 +63,13 @@ def create_app():
     except Exception as e:
         print(f"GeoGame unavailable: {e}", flush=True)
 
+    # Usage stats (Settings > Stats): optional like GeoGame, never stops the kiosk starting
+    try:
+        from server.routes.stats import stats_bp
+        app.register_blueprint(stats_bp, url_prefix='/api/stats')
+    except Exception as e:
+        print(f"Stats unavailable: {e}", flush=True)
+
     # Add a route to serve the main HTML page
     @app.route('/')
     def index():

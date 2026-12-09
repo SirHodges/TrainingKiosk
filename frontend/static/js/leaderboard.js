@@ -10,6 +10,7 @@ async function checkQuizTopScore() {
 
         const data = await response.json();
 
+        if (typeof quizLogEnd === 'function') quizLogEnd(data.is_top_score && quizScore > 0);
         if (data.is_top_score && quizScore > 0) {
             quizElements.nameEntry.classList.remove('hidden');
             quizElements.playerName.value = '';
@@ -23,12 +24,14 @@ async function checkQuizTopScore() {
         }
     } catch (error) {
         console.error('Failed to check top score:', error);
+        if (typeof quizLogEnd === 'function') quizLogEnd(false);
         quizElements.nameEntry.classList.add('hidden');
         loadQuizEndLeaderboard();
     }
 }
 
 function skipNameEntry() {
+    if (typeof kioskEvent === 'function') kioskEvent('quiz_name', 'quiz', { saved: false, score: quizScore });
     // Hide the name entry and just show the regular leaderboard
     quizElements.nameEntry.classList.add('hidden');
     loadQuizEndLeaderboard();
@@ -140,6 +143,7 @@ function displayQuizScoresWithPlaceholder(scores, container, userScore) {
 
 async function submitQuizScore() {
     const name = quizElements.playerName.value.trim().toUpperCase() || 'ANON';
+    if (typeof kioskEvent === 'function') kioskEvent('quiz_name', 'quiz', { saved: true, score: quizScore });
 
     try {
         const response = await fetch('/api/leaderboard/score', {
